@@ -185,6 +185,27 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
     }
 
+    .demo-callout {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #92400e;
+      margin-bottom: 22px !important;
+    }
+
+    .demo-callout b {
+      color: #78350f;
+    }
+
+    .demo-callout span {
+      cursor: pointer;
+      text-decoration: underline;
+      font-weight: 600;
+    }
+
     .field {
       margin-bottom: 16px !important;
     }
@@ -239,24 +260,24 @@
       font-size: 0.85rem;
     }
 
+    .remember-lbl {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .remember-lbl input {
+      width: 16px;
+      height: 16px;
+      accent-color: #0d4a3e;
+    }
+
     .forgot-link {
       color: #0d4a3e;
       text-decoration: none;
       font-weight: 600;
-    }
-
-    .resend-confirmation {
-      display: block;
-      margin: 12px auto 0 !important;
-      padding: 4px;
-      background: none;
-      border: 0;
-      font: inherit;
-      cursor: pointer;
-    }
-
-    .resend-confirmation[hidden] {
-      display: none;
     }
 
     .forgot-link:hover {
@@ -300,8 +321,7 @@
       color: #065f46;
     }
 
-    .status-alert.error {
-      display: block;
+    .status-alert.error.active {
       background: #fef2f2;
       border: 1px solid #fecaca;
       color: #991b1b;
@@ -376,20 +396,20 @@
           <button type="button" class="tab-btn" id="tabReset">Reset password</button>
         </div>
 
-        <div class="status-alert" id="statusAlert" role="status" aria-live="polite"></div>
+        <div class="status-alert" id="statusAlert"></div>
 
         <form id="portalForm">
           <div class="field">
             <label for="workEmail">Work email</label>
             <div class="field-input-wrap">
-              <input type="email" id="workEmail" required placeholder="you@hopeinc.com" autocomplete="email">
+              <input type="email" id="workEmail" autocomplete="email" required placeholder="you@hopeinc.com">
             </div>
           </div>
 
           <div class="field" id="passField">
             <label for="workPass">Password</label>
             <div class="field-input-wrap">
-              <input type="password" id="workPass" required placeholder="Enter your password" autocomplete="current-password">
+              <input type="password" id="workPass" autocomplete="current-password" minlength="6" required placeholder="Enter your password">
               <button type="button" class="eye-btn" id="togglePass">Show</button>
             </div>
           </div>
@@ -401,42 +421,35 @@
           <button type="submit" class="btn-submit" id="btnAction">
             <span>Sign in</span> &rarr;
           </button>
-          <button type="button" class="forgot-link resend-confirmation" id="resendConfirmation" hidden>
-            Resend confirmation email
-          </button>
         </form>
 
         <div class="bottom-footnote">
-          <span class="status-dot"></span> Secure sign-in powered by Supabase.
+          <span class="status-dot"></span> Secured with Supabase Authentication.
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module">
-    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-
-    const supabase = createClient(
-      "https://ayqfquzfuqgtoqjouziv.supabase.co",
-      "sb_publishable_Pgvjfpz2YbosgyQPH6ZndQ_AXYigQ_3"
-    );
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script>
     const workEmail = document.getElementById("workEmail");
     const workPass = document.getElementById("workPass");
     const togglePass = document.getElementById("togglePass");
     const portalForm = document.getElementById("portalForm");
     const statusAlert = document.getElementById("statusAlert");
+    const authBox = document.getElementById("authBox");
 
     const tabLogin = document.getElementById("tabLogin");
     const tabRegister = document.getElementById("tabRegister");
     const tabReset = document.getElementById("tabReset");
+    const navTabs = document.querySelector(".nav-tabs");
     const passField = document.getElementById("passField");
     const optionsRow = document.getElementById("optionsRow");
     const btnAction = document.getElementById("btnAction");
-    const resendConfirmation = document.getElementById("resendConfirmation");
 
     let currentMode = "login";
-    let confirmationRedirect = new URLSearchParams(window.location.hash.slice(1)).get("type") === "signup";
+    let notificationTimeout;
 
     togglePass.onclick = () => {
       const isHidden = workPass.type === "password";
@@ -445,48 +458,37 @@
     };
 
     function notify(text, isError = false) {
+      clearTimeout(notificationTimeout);
       statusAlert.innerText = text;
-      statusAlert.className = "status-alert " + (isError ? "error" : "active");
+      statusAlert.className = "status-alert active" + (isError ? " error" : "");
+      notificationTimeout = setTimeout(() => {
+        statusAlert.className = "status-alert";
+      }, 3500);
     }
 
     function setMode(mode) {
       currentMode = mode;
       [tabLogin, tabRegister, tabReset].forEach(btn => btn.classList.remove("active"));
-      resendConfirmation.hidden = true;
-      if (mode !== "recovery") restorePasswordField();
+      navTabs.style.display = mode === "update" ? "none" : "flex";
       workPass.required = mode !== "reset";
+      workPass.autocomplete = mode === "update" ? "new-password" : "current-password";
+      document.querySelector('label[for="workPass"]').innerText =
+        mode === "update" ? "New password" : "Password";
+      optionsRow.style.display = mode === "login" ? "flex" : "none";
+      passField.style.display = mode === "reset" ? "none" : "block";
 
       if (mode === "login") {
         tabLogin.classList.add("active");
-        passField.style.display = "block";
-        workPass.autocomplete = "current-password";
-        optionsRow.style.display = "flex";
         btnAction.innerHTML = "<span>Sign in</span> &rarr;";
       } else if (mode === "register") {
         tabRegister.classList.add("active");
-        passField.style.display = "block";
-        workPass.autocomplete = "new-password";
-        optionsRow.style.display = "none";
         btnAction.innerHTML = "<span>Create workspace account</span> &rarr;";
       } else if (mode === "reset") {
         tabReset.classList.add("active");
-        passField.style.display = "none";
-        optionsRow.style.display = "none";
         btnAction.innerHTML = "<span>Send reset link</span> &rarr;";
-      } else if (mode === "recovery") {
-        passField.style.display = "block";
-        workPass.value = "";
-        workPass.placeholder = "Enter your new password";
-        workPass.autocomplete = "new-password";
-        passField.querySelector("label").textContent = "New password";
-        optionsRow.style.display = "none";
+      } else if (mode === "update") {
         btnAction.innerHTML = "<span>Update password</span> &rarr;";
       }
-    }
-
-    function restorePasswordField() {
-      passField.querySelector("label").textContent = "Password";
-      workPass.placeholder = "Enter your password";
     }
 
     tabLogin.onclick = () => setMode("login");
@@ -494,104 +496,70 @@
     tabReset.onclick = () => setMode("reset");
     document.getElementById("linkForgot").onclick = () => setMode("reset");
 
-    supabase.auth.onAuthStateChange((event, session) => {
+    window.supabaseClient.auth.onAuthStateChange(event => {
       if (event === "PASSWORD_RECOVERY") {
-        setMode("recovery");
-      } else if (event === "SIGNED_IN" && confirmationRedirect && session?.user) {
-        confirmationRedirect = false;
-        window.history.replaceState(null, "", window.location.pathname + window.location.search);
-        notify("Email confirmed. You are signed in as " + session.user.email + ".");
+        setMode("update");
+        notify("Choose a new password for your account.");
       }
     });
 
-    resendConfirmation.onclick = async () => {
-      if (!workEmail.reportValidity()) return;
-      resendConfirmation.disabled = true;
-      try {
-        const { error } = await supabase.auth.resend({
-          type: "signup",
-          email: workEmail.value.trim().toLowerCase(),
-          options: {
-            emailRedirectTo: window.location.origin + window.location.pathname
-          }
-        });
-        if (error) throw error;
-        notify("If confirmation is still required, Supabase has sent another email.");
-      } catch (error) {
-        console.error("Supabase confirmation email resend failed:", error);
-        notify(getAuthErrorMessage(error, "signup"), true);
-      } finally {
-        resendConfirmation.disabled = false;
-      }
-    };
-
-    function getAuthErrorMessage(error, mode) {
-      const message = error.message || "Authentication failed. Please try again.";
-      if (message === "Failed to fetch") {
-        return "Could not reach Supabase. Check your internet connection, disable any VPN or ad blocker for this page, then reload and try again.";
-      }
-      if (/error sending (confirmation|recovery) email/i.test(message)) {
-        return "Supabase could not send the email. Its default mail service only sends to members of your Supabase organization and is rate-limited. If custom SMTP is enabled, verify its credentials and sender address in Supabase.";
-      }
-      if (mode === "signup" && /already registered|already exists/i.test(message)) {
-        resendConfirmation.hidden = false;
-        return "An account with this email already exists. Try signing in, or resend its confirmation email if it is still unconfirmed.";
-      }
-      return message;
+    const authError = new URLSearchParams(window.location.search).get("authError");
+    if (authError === "session") {
+      notify("Could not verify your session. Please sign in again.", true);
     }
 
     portalForm.onsubmit = async (e) => {
       e.preventDefault();
       const mail = workEmail.value.trim().toLowerCase();
       btnAction.disabled = true;
-      statusAlert.className = "status-alert";
 
       try {
         if (currentMode === "reset") {
-          const { error } = await supabase.auth.resetPasswordForEmail(mail, {
-            redirectTo: window.location.origin + window.location.pathname
+          const { error } = await window.supabaseClient.auth.resetPasswordForEmail(mail, {
+            redirectTo: new URL("index.html", window.location.href).href
           });
           if (error) throw error;
-          notify("If an account exists for " + mail + ", a password reset email has been sent.");
+          notify("If an account exists for " + mail + ", a password reset link is on its way.");
           return;
         }
 
-        if (currentMode === "recovery") {
-          const { error } = await supabase.auth.updateUser({ password: workPass.value });
+        if (currentMode === "update") {
+          const { error } = await window.supabaseClient.auth.updateUser({
+            password: workPass.value
+          });
           if (error) throw error;
-          restorePasswordField();
+          workPass.value = "";
           setMode("login");
-          notify("Password updated. You can now sign in with your new password.");
+          notify("Password updated. You can now sign in.");
           return;
         }
 
         if (currentMode === "register") {
-          const { data, error } = await supabase.auth.signUp({
+          const { data, error } = await window.supabaseClient.auth.signUp({
             email: mail,
             password: workPass.value,
             options: {
-              emailRedirectTo: window.location.origin + window.location.pathname
+              emailRedirectTo: new URL("dashboard.html", window.location.href).href
             }
           });
           if (error) throw error;
 
-          notify(data.session
-            ? "Account created and signed in as " + mail + "."
-            : "Account created. Check your email to confirm your account.");
-          resendConfirmation.hidden = Boolean(data.session);
+          if (data.session) {
+            window.location.assign("dashboard.html");
+          } else {
+            notify("Account created. Check your email to confirm it before signing in.");
+          }
           return;
         }
 
-        const { data, error } = await supabase.auth.signInWithPassword({
+        const { error } = await window.supabaseClient.auth.signInWithPassword({
           email: mail,
           password: workPass.value
         });
         if (error) throw error;
-        notify("Signed in as " + data.user.email + ". Authentication succeeded.");
+        window.location.assign("dashboard.html");
       } catch (error) {
-        console.error("Supabase authentication failed:", error);
-        resendConfirmation.hidden = !(currentMode === "register" && /error sending confirmation email/i.test(error.message || ""));
-        notify(getAuthErrorMessage(error, currentMode === "register" ? "signup" : currentMode), true);
+        notify(error.message || "Authentication failed. Please try again.", true);
       } finally {
         btnAction.disabled = false;
       }
