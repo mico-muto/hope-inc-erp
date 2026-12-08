@@ -1,0 +1,9 @@
+# Dependencies
+node_modules/
+
+# Playwright test results
+playwright-report/
+test-results/
+
+# Environment variables and secrets
+.env
