@@ -3,392 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hope, Inc. ERP - User Dashboard</title>
-  <!-- Tailwind CSS CDN -->
+  <title>Dashboard - Hope, Inc. ERP</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Custom Configuration for Brand Colors -->
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              sidebar: '#0f172a',    // Dark navy sidebar
-              sidebarHover: '#1e293b',
-              activePill: '#1d4ed8',   // Blue active state pill
-              contentBg: '#fefcf6',    // Light cream / off-white background
-              bannerBg: '#1e3a8a',     // Deep blue banner box
-              cardBg: '#fffdfa',       // Soft off-white card fill
-              cardBorder: '#f3eedf',   // Warm border tone
-              textMain: '#1e293b',
-              badgeUserBg: '#dcfce7',
-              badgeUserText: '#15803d',
-              badgeAdminBg: '#fef3c7',
-              badgeAdminText: '#b45309'
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif']
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(0, 0, 0, 0.05);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(0, 0, 0, 0.2);
-      border-radius: 4px;
-    }
-  </style>
+  <script src="js/theme.js"></script>
 </head>
 <body class="bg-brand-contentBg text-brand-textMain font-sans antialiased min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+  <!-- The sidebar is added by js/app-shell.js from the user's role and rights. -->
 
-  <!-- Mobile Top Bar Nav (Only visible on small screens) -->
-  <div class="md:hidden bg-brand-sidebar text-white flex items-center justify-between p-4 sticky top-0 z-50 shadow-md">
-    <div class="flex items-center space-x-3">
-      <div class="w-8 h-8 rounded bg-blue-600 flex items-center justify-center font-bold text-white text-lg">H</div>
-      <span class="font-bold tracking-wide">Hope, Inc. ERP</span>
-    </div>
-    <button id="mobileMenuBtn" class="text-gray-300 hover:text-white focus:outline-none">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-      </svg>
-    </button>
-  </div>
-
-  <!-- Sidebar Overlay for Mobile -->
-  <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden"></div>
-
-  <!-- Sidebar Component -->
-  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-50 w-64 bg-brand-sidebar text-slate-300 flex flex-col transition-transform duration-300 -translate-x-full md:translate-x-0 shrink-0 shadow-xl md:shadow-none">
-    <!-- Sidebar Header / Branding -->
-    <div class="p-6 flex items-center space-x-3 border-b border-slate-800/60">
-      <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-extrabold text-white text-xl shadow-md">H</div>
-      <span class="font-bold text-lg text-white tracking-wide">Hope, Inc. ERP</span>
-    </div>
-
-    <!-- Sidebar Navigation Menu -->
-    <nav class="flex-1 p-4 space-y-6 overflow-y-auto">
-      <div>
-        <!-- Main Dashboard Active Link -->
-        <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg bg-brand-activePill text-white font-medium shadow-md transition duration-200">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
-          </svg>
-          <span>Dashboard</span>
-        </a>
-      </div>
-
-      <!-- Modules Category -->
-      <div>
-        <h3 class="px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Modules</h3>
-        <div class="space-y-1">
-          <a href="#" onclick="openModuleModal('Customers Module', 'Customer records and management grid.')" class="flex items-center space-x-3 px-4 py-2.5 rounded-lg text-slate-300 hover:bg-brand-sidebarHover hover:text-white transition duration-150">
-            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
-            </svg>
-            <span>Customers</span>
-          </a>
-
-          <a href="#" onclick="openModuleModal('Products Module', 'Inventory tracking and catalog management.')" class="flex items-center space-x-3 px-4 py-2.5 rounded-lg text-slate-300 hover:bg-brand-sidebarHover hover:text-white transition duration-150">
-            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
-            </svg>
-            <span>Products</span>
-          </a>
-
-          <a href="#" onclick="openModuleModal('Sales Module', 'Sales pipeline, quotes, and order processing.')" class="flex items-center space-x-3 px-4 py-2.5 rounded-lg text-slate-300 hover:bg-brand-sidebarHover hover:text-white transition duration-150">
-            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-            </svg>
-            <span>Sales</span>
-          </a>
-
-          <!-- Locked Admin-only item in sidebar for simulation -->
-          <div id="hrSidebarItem" class="flex items-center justify-between px-4 py-2.5 rounded-lg text-slate-500 cursor-not-allowed opacity-60">
-            <div class="flex items-center space-x-3">
-              <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-              </svg>
-              <span>Human Resources</span>
-            </div>
-            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-            </svg>
-          </div>
-        </div>
-      </div>
-    </nav>
-
-    <!-- Sidebar Footer / User Session Info -->
-    <div class="p-4 border-t border-slate-800/80 bg-slate-950/40">
-      <div class="flex items-center space-x-3">
-        <div id="userAvatar" class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center font-bold text-slate-200 border border-slate-600">
-          A
-        </div>
-        <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-white truncate" id="userNameText">Alex Johnson</p>
-          <p class="text-xs text-slate-400 truncate" id="userEmailText">alex@hopeinc.com</p>
-        </div>
-        <button id="logoutBtn" type="button" class="text-xs text-slate-300 hover:text-white">Sign out</button>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Main Content Body -->
   <main class="flex-1 flex flex-col min-w-0 min-h-screen p-4 sm:p-6 md:p-8 space-y-6">
-
-    <!-- Top Content Header Bar -->
     <header class="flex items-center justify-between pb-2 border-b border-stone-200/60">
       <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
-
-      <!-- Account role badge -->
-      <div class="flex items-center space-x-3">
-        <span id="roleBadge" class="px-3 py-1 text-xs font-bold rounded-full bg-brand-badgeUserBg text-brand-badgeUserText tracking-wider uppercase border border-green-200 shadow-sm">
-          USER
-        </span>
-      </div>
+      <span id="roleBadge" class="px-3 py-1 text-xs font-bold rounded-full uppercase border">…</span>
     </header>
 
-    <!-- Welcome Banner Section -->
-    <section class="bg-brand-bannerBg text-white rounded-xl p-6 sm:p-8 shadow-md relative overflow-hidden">
-      <div class="relative z-10 max-w-3xl space-y-2">
-        <h2 class="text-xl sm:text-2xl font-bold tracking-tight" id="welcomeHeading">Welcome back, Alex!</h2>
-        <p class="text-blue-100 text-sm sm:text-base leading-relaxed" id="welcomeSubtext">
-          You have access to the core modules assigned to you. Contact an Admin for elevated permissions.
-        </p>
-      </div>
-      <!-- Subtle Decorative SVG Accent -->
-      <div class="absolute -right-10 -bottom-10 opacity-10 pointer-events-none">
-        <svg class="w-64 h-64 text-white" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
-        </svg>
-      </div>
-    </section>
-
-    <!-- Stat Cards Grid (4 Columns on large screens) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-      
-      <!-- Card 1: Total Customers -->
-      <div class="bg-brand-cardBg border border-brand-cardBorder rounded-xl p-5 shadow-sm hover:shadow-md transition duration-200 flex flex-col justify-between">
-        <div class="space-y-1">
-          <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Total Customers</p>
-          <p class="text-3xl font-extrabold text-slate-900 tracking-tight">1,248</p>
+    <div id="pageContent" class="space-y-6">
+      <!-- Welcome banner -->
+      <section class="bg-brand-bannerBg text-white rounded-xl p-6 sm:p-8 shadow-md relative overflow-hidden">
+        <div class="relative z-10 max-w-3xl space-y-2">
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight" id="welcomeHeading">Welcome back!</h2>
+          <p class="text-blue-100 text-sm sm:text-base leading-relaxed" id="welcomeSubtext"></p>
         </div>
-        <div class="mt-4 flex items-center text-xs font-medium text-emerald-600">
-          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7 7 7M12 3v18"></path>
-          </svg>
-          <span>12% this month</span>
+        <div class="absolute -right-10 -bottom-10 opacity-10 pointer-events-none" aria-hidden="true">
+          <svg class="w-64 h-64 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
         </div>
-      </div>
+      </section>
 
-      <!-- Card 2: Products -->
-      <div class="bg-brand-cardBg border border-brand-cardBorder rounded-xl p-5 shadow-sm hover:shadow-md transition duration-200 flex flex-col justify-between">
-        <div class="space-y-1">
-          <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Products</p>
-          <p class="text-3xl font-extrabold text-slate-900 tracking-tight">386</p>
-        </div>
-        <div class="mt-4 flex items-center text-xs font-medium text-emerald-600">
-          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7 7 7M12 3v18"></path>
-          </svg>
-          <span>5 new this week</span>
-        </div>
-      </div>
+      <!-- Live counts for the modules this user may open -->
+      <section id="statCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6"></section>
 
-      <!-- Card 3: Open Orders -->
-      <div class="bg-brand-cardBg border border-brand-cardBorder rounded-xl p-5 shadow-sm hover:shadow-md transition duration-200 flex flex-col justify-between">
-        <div class="space-y-1">
-          <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Open Orders</p>
-          <p class="text-3xl font-extrabold text-slate-900 tracking-tight">94</p>
-        </div>
-        <div class="mt-4 flex items-center text-xs font-medium text-emerald-600">
-          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7 7 7M12 3v18"></path>
-          </svg>
-          <span>8% vs last week</span>
-        </div>
-      </div>
+      <!-- Module tiles: open, coming soon, or locked by rights -->
+      <section class="space-y-4 pt-2">
+        <h3 class="text-lg font-bold text-slate-900 tracking-tight">Quick Actions</h3>
+        <div id="quickActions" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+    </div>
 
-      <!-- Card 4: Revenue (MTD) -->
-      <div class="bg-brand-cardBg border border-brand-cardBorder rounded-xl p-5 shadow-sm hover:shadow-md transition duration-200 flex flex-col justify-between">
-        <div class="space-y-1">
-          <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Revenue (MTD)</p>
-          <p class="text-3xl font-extrabold text-slate-900 tracking-tight">$84.2k</p>
-        </div>
-        <div class="mt-4 flex items-center text-xs font-medium text-emerald-600">
-          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7 7 7M12 3v18"></path>
-          </svg>
-          <span>18% vs last month</span>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- Quick Actions Section -->
-    <section class="space-y-4 pt-2">
-      <h3 class="text-lg font-bold text-slate-900 tracking-tight">Quick Actions</h3>
-
-      <!-- Buttons Grid/Flex Container -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
-        <!-- Action 1: View Customers -->
-        <button onclick="openModuleModal('Customer Management', 'Navigating to Customer Registry...')" class="flex items-center justify-center space-x-2.5 px-4 py-3.5 bg-amber-50/60 hover:bg-amber-100/80 border border-amber-200/70 text-slate-800 font-semibold rounded-xl shadow-sm transition duration-150 text-sm">
-          <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
-          </svg>
-          <span>View Customers</span>
-        </button>
-
-        <!-- Action 2: Manage Products -->
-        <button onclick="openModuleModal('Inventory & Products', 'Navigating to Product Catalog...')" class="flex items-center justify-center space-x-2.5 px-4 py-3.5 bg-amber-50/60 hover:bg-amber-100/80 border border-amber-200/70 text-slate-800 font-semibold rounded-xl shadow-sm transition duration-150 text-sm">
-          <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
-          </svg>
-          <span>Manage Products</span>
-        </button>
-
-        <!-- Action 3: Human Resources (Disabled / Locked in User View) -->
-        <div class="relative group">
-          <button id="hrQuickActionBtn" disabled class="w-full flex items-center justify-center space-x-2.5 px-4 py-3.5 bg-stone-100/80 border border-stone-200 text-stone-400 font-semibold rounded-xl cursor-not-allowed opacity-60 text-sm transition duration-150">
-            <svg id="hrLockIcon" class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-            </svg>
-            <span id="hrButtonLabel">Human Resources</span>
-          </button>
-          
-          <!-- Tooltip on Hover for locked button -->
-          <div id="hrTooltip" class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-30 pointer-events-none w-56">
-            <div class="bg-slate-900 text-white text-xs rounded-lg py-1.5 px-3 shadow-lg text-center font-normal leading-snug">
-              Access Restricted. Requires HR or Admin role permissions.
-            </div>
-            <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1"></div>
-          </div>
-        </div>
-
-        <!-- Action 4: Sales Pipeline -->
-        <button onclick="openModuleModal('Sales Pipeline', 'Navigating to Sales CRM & Deals...')" class="flex items-center justify-center space-x-2.5 px-4 py-3.5 bg-amber-50/60 hover:bg-amber-100/80 border border-amber-200/70 text-slate-800 font-semibold rounded-xl shadow-sm transition duration-150 text-sm">
-          <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-          </svg>
-          <span>Sales Pipeline</span>
-        </button>
-
-      </div>
-    </section>
-
-    <!-- Footer Note -->
     <footer class="pt-8 text-center text-xs text-stone-400 border-t border-stone-200/50 mt-auto">
-      <p>Hope, Inc. Enterprise Resource Planning (ERP) System &bull; Sprint 1 Prototype</p>
+      <p>Hope, Inc. Enterprise Resource Planning (ERP) System</p>
     </footer>
-
   </main>
 
-  <!-- Interactive Action Modal -->
-  <div id="moduleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 transform transition-all space-y-4">
-      <div class="flex items-center justify-between border-b pb-3">
-        <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Module Action</h3>
-        <button onclick="closeModuleModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-      <p id="modalBody" class="text-slate-600 text-sm leading-relaxed">Module detail content...</p>
-      <div class="bg-slate-50 p-3 rounded-lg border border-slate-200/60 text-xs text-slate-500 flex items-start space-x-2">
-        <svg class="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-        </svg>
-        <span>In the production ERP system, this queries Supabase via <code class="bg-slate-200 px-1 py-0.5 rounded text-slate-800 font-mono">SELECT * FROM module_table</code>.</span>
-      </div>
-      <div class="pt-2 flex justify-end">
-        <button onclick="closeModuleModal()" class="px-4 py-2 bg-blue-600 text-white font-medium text-sm rounded-lg hover:bg-blue-700 transition">
-          Close Preview
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- JavaScript Logic for Interactions and RBAC Toggle -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script>
-    // Mobile Sidebar Navigation Toggle
-    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-    const sidebar = document.getElementById('sidebar');
-    const sidebarOverlay = document.getElementById('sidebarOverlay');
-
-    function toggleMobileMenu() {
-      const isHidden = sidebar.classList.contains('-translate-x-full');
-      if (isHidden) {
-        sidebar.classList.remove('-translate-x-full');
-        sidebarOverlay.classList.remove('hidden');
-      } else {
-        sidebar.classList.add('-translate-x-full');
-        sidebarOverlay.classList.add('hidden');
-      }
-    }
-
-    mobileMenuBtn.addEventListener('click', toggleMobileMenu);
-    sidebarOverlay.addEventListener('click', toggleMobileMenu);
-
-    // Interactive Modals
-    function openModuleModal(title, text) {
-      document.getElementById('modalTitle').innerText = title;
-      document.getElementById('modalBody').innerText = text;
-      document.getElementById('moduleModal').classList.remove('hidden');
-      document.getElementById('moduleModal').classList.add('flex');
-    }
-
-    function closeModuleModal() {
-      document.getElementById('moduleModal').classList.add('hidden');
-      document.getElementById('moduleModal').classList.remove('flex');
-    }
-
-    async function initializeSession() {
-      try {
-        const { data, error } = await window.supabaseClient.auth.getSession();
-        if (error) throw error;
-        if (!data.session) {
-          window.location.replace("index.html");
-          return;
-        }
-
-        const email = data.session.user.email || "";
-        const displayName = data.session.user.user_metadata?.full_name || email;
-        document.getElementById("userNameText").innerText = displayName;
-        document.getElementById("userEmailText").innerText = email;
-        document.getElementById("userAvatar").innerText = (displayName || "?").charAt(0).toUpperCase();
-        document.getElementById("roleBadge").innerText = "USER";
-      } catch (error) {
-        console.error("Supabase session verification failed:", error);
-        window.location.replace("index.html?authError=session");
-      }
-    }
-
-    document.getElementById("logoutBtn").addEventListener("click", async () => {
-      try {
-        const { error } = await window.supabaseClient.auth.signOut();
-        if (error) throw error;
-        window.location.replace("index.html");
-      } catch (error) {
-        console.error("Supabase sign-out failed:", error);
-        alert("Could not sign out. Please try again.");
-      }
-    });
-
-    initializeSession();
-  </script>
+  <script src="js/app-shell.js"></script>
+  <script src="js/dashboard.js"></script>
 </body>
 </html>
