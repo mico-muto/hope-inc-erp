@@ -252,6 +252,19 @@
       cursor: pointer;
     }
 
+    .name-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field-hint {
+      display: block;
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 6px !important;
+    }
+
     .meta-row {
       display: flex;
       justify-content: space-between;
@@ -399,6 +412,21 @@
         <div class="status-alert" id="statusAlert"></div>
 
         <form id="portalForm">
+          <div class="name-row" id="nameFields" style="display:none">
+            <div class="field">
+              <label for="firstName">First name</label>
+              <div class="field-input-wrap">
+                <input type="text" id="firstName" autocomplete="given-name" maxlength="40" placeholder="Juan">
+              </div>
+            </div>
+            <div class="field">
+              <label for="lastName">Last name</label>
+              <div class="field-input-wrap">
+                <input type="text" id="lastName" autocomplete="family-name" maxlength="40" placeholder="Dela Cruz">
+              </div>
+            </div>
+          </div>
+
           <div class="field">
             <label for="workEmail">Work email</label>
             <div class="field-input-wrap">
@@ -412,6 +440,7 @@
               <input type="password" id="workPass" autocomplete="current-password" minlength="6" required placeholder="Enter your password">
               <button type="button" class="eye-btn" id="togglePass">Show</button>
             </div>
+            <span class="field-hint" id="passHint" style="display:none">At least 8 characters.</span>
           </div>
 
           <div class="meta-row" id="optionsRow">
@@ -433,49 +462,75 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script>
-    const workEmail = document.getElementById("workEmail");
-    const workPass = document.getElementById("workPass");
-    const togglePass = document.getElementById("togglePass");
-    const portalForm = document.getElementById("portalForm");
-    const statusAlert = document.getElementById("statusAlert");
-    const authBox = document.getElementById("authBox");
+    // Sign-in page: log in, create account, reset password, and set a
+    // password from an e-mailed link (S1-DEV-02, 03, 04).
+    // Supabase Auth stores only salted password hashes and makes reset and
+    // set-password links single-use with an expiry.
+    const sb = window.supabaseClient;
+    const $ = (id) => document.getElementById(id);
 
-    const tabLogin = document.getElementById("tabLogin");
-    const tabRegister = document.getElementById("tabRegister");
-    const tabReset = document.getElementById("tabReset");
+    const workEmail = $("workEmail");
+    const workPass = $("workPass");
+    const firstName = $("firstName");
+    const lastName = $("lastName");
+    const portalForm = $("portalForm");
+    const statusAlert = $("statusAlert");
+    const tabLogin = $("tabLogin");
+    const tabRegister = $("tabRegister");
+    const tabReset = $("tabReset");
     const navTabs = document.querySelector(".nav-tabs");
-    const passField = document.getElementById("passField");
-    const optionsRow = document.getElementById("optionsRow");
-    const btnAction = document.getElementById("btnAction");
+    const nameFields = $("nameFields");
+    const passField = $("passField");
+    const passHint = $("passHint");
+    const optionsRow = $("optionsRow");
+    const btnAction = $("btnAction");
+    const passLabel = document.querySelector('label[for="workPass"]');
 
+    const MIN_PASSWORD = 8;
+    const RESET_COOLDOWN_MS = 60000;   // one reset e-mail per minute
+    let resetAllowedAt = 0;
     let currentMode = "login";
     let notificationTimeout;
 
-    togglePass.onclick = () => {
-      const isHidden = workPass.type === "password";
-      workPass.type = isHidden ? "text" : "password";
-      togglePass.innerText = isHidden ? "Hide" : "Show";
+    const pageUrl = (path) => new URL(path, window.location.href).href;
+    const query = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const isSetupLink = query.get("setup") === "1";      // link from Add User
+    const isRecoveryLink = hash.get("type") === "recovery";
+
+    $("togglePass").onclick = () => {
+      const hidden = workPass.type === "password";
+      workPass.type = hidden ? "text" : "password";
+      $("togglePass").innerText = hidden ? "Hide" : "Show";
     };
 
-    function notify(text, isError = false) {
+    // sticky = keep the message until the next one (for things to act on)
+    function notify(text, isError = false, sticky = false) {
       clearTimeout(notificationTimeout);
       statusAlert.innerText = text;
       statusAlert.className = "status-alert active" + (isError ? " error" : "");
-      notificationTimeout = setTimeout(() => {
-        statusAlert.className = "status-alert";
-      }, 3500);
+      statusAlert.setAttribute("role", isError ? "alert" : "status");
+      if (!sticky) {
+        notificationTimeout = setTimeout(() => { statusAlert.className = "status-alert"; }, 5000);
+      }
     }
 
-    function setMode(mode) {
+    // mode: login | register | reset | update (new password after a link)
+    function setMode(mode, purpose) {
       currentMode = mode;
-      [tabLogin, tabRegister, tabReset].forEach(btn => btn.classList.remove("active"));
+      [tabLogin, tabRegister, tabReset].forEach((b) => b.classList.remove("active"));
       navTabs.style.display = mode === "update" ? "none" : "flex";
-      workPass.required = mode !== "reset";
-      workPass.autocomplete = mode === "update" ? "new-password" : "current-password";
-      document.querySelector('label[for="workPass"]').innerText =
-        mode === "update" ? "New password" : "Password";
-      optionsRow.style.display = mode === "login" ? "flex" : "none";
+      nameFields.style.display = mode === "register" ? "grid" : "none";
+      firstName.required = lastName.required = mode === "register";
       passField.style.display = mode === "reset" ? "none" : "block";
+      workPass.required = mode !== "reset";
+      workPass.minLength = mode === "login" ? 6 : MIN_PASSWORD;
+      workPass.autocomplete = mode === "login" ? "current-password" : "new-password";
+      passHint.style.display = mode === "register" || mode === "update" ? "block" : "none";
+      passLabel.innerText = mode === "update" ? "New password" : "Password";
+      workEmail.closest(".field").style.display = mode === "update" ? "none" : "block";
+      workEmail.required = mode !== "update";
+      optionsRow.style.display = mode === "login" ? "flex" : "none";
 
       if (mode === "login") {
         tabLogin.classList.add("active");
@@ -486,26 +541,77 @@
       } else if (mode === "reset") {
         tabReset.classList.add("active");
         btnAction.innerHTML = "<span>Send reset link</span> &rarr;";
-      } else if (mode === "update") {
-        btnAction.innerHTML = "<span>Update password</span> &rarr;";
+      } else {
+        btnAction.innerHTML = purpose === "setup"
+          ? "<span>Set password</span> &rarr;"
+          : "<span>Update password</span> &rarr;";
       }
     }
 
     tabLogin.onclick = () => setMode("login");
     tabRegister.onclick = () => setMode("register");
     tabReset.onclick = () => setMode("reset");
-    document.getElementById("linkForgot").onclick = () => setMode("reset");
+    $("linkForgot").onclick = () => setMode("reset");
 
-    window.supabaseClient.auth.onAuthStateChange(event => {
+    const ACCOUNT_MESSAGES = {
+      pending: "Your account is waiting for approval by a Superadmin. You can sign in once it is approved.",
+      blocked: "Your account is blocked. Contact an Admin.",
+      noaccount: "No ERP account is linked to this sign-in. Contact an Admin.",
+      session: "Could not verify your session. Please sign in again."
+    };
+
+    // Signed in with Supabase: let approved accounts in, sign out the rest.
+    async function enterIfAllowed() {
+      const { data, error } = await sb.rpc("my_access");
+      if (error) {
+        console.error("my_access() failed:", error);
+        await sb.auth.signOut();
+        notify(/my_access/.test(error.message || "")
+          ? "The user tables are not set up yet. Ask your DB Admin to run db/sprint1_users_and_rights.sql."
+          : "Could not check your account. Please try again.", true, true);
+        return false;
+      }
+      const status = data && data.status;
+      if (status === "approved") {
+        window.location.assign("dashboard.html");
+        return true;
+      }
+      await sb.auth.signOut();
+      notify(ACCOUNT_MESSAGES[status] || ACCOUNT_MESSAGES.noaccount, true, true);
+      setMode("login");
+      return false;
+    }
+
+    sb.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
-        setMode("update");
-        notify("Choose a new password for your account.");
+        setMode("update", "reset");
+        notify("Choose a new password for your account.", false, true);
+      } else if (event === "SIGNED_IN" && session && isSetupLink && currentMode !== "update") {
+        setMode("update", "setup");
+        notify("Welcome! Set a password to finish setting up your account.", false, true);
       }
     });
 
-    const authError = new URLSearchParams(window.location.search).get("authError");
-    if (authError === "session") {
-      notify("Could not verify your session. Please sign in again.", true);
+    async function initPage() {
+      // Expired or already-used links come back with an error in the URL.
+      const linkError = hash.get("error_description") || query.get("error_description");
+      if (linkError) {
+        notify("This link is invalid or has expired. Request a new one with Reset password.", true, true);
+        history.replaceState(null, "", window.location.pathname);
+        setMode("reset");
+        return;
+      }
+      const reason = query.get("authError");
+      if (reason && ACCOUNT_MESSAGES[reason]) notify(ACCOUNT_MESSAGES[reason], true, true);
+
+      const { data } = await sb.auth.getSession();
+      if (!data.session) return;
+      if (isSetupLink) {
+        setMode("update", "setup");
+        notify("Welcome! Set a password to finish setting up your account.", false, true);
+      } else if (!isRecoveryLink && !reason) {
+        await enterIfAllowed();   // already signed in: skip the form
+      }
     }
 
     portalForm.onsubmit = async (e) => {
@@ -515,55 +621,75 @@
 
       try {
         if (currentMode === "reset") {
-          const { error } = await window.supabaseClient.auth.resetPasswordForEmail(mail, {
-            redirectTo: new URL("index.html", window.location.href).href
-          });
+          const wait = Math.ceil((resetAllowedAt - Date.now()) / 1000);
+          if (wait > 0) {
+            notify("A link was just sent. You can request another in " + wait + " s.", true);
+            return;
+          }
+          const { error } = await sb.auth.resetPasswordForEmail(mail, { redirectTo: pageUrl("index.html") });
           if (error) throw error;
-          notify("If an account exists for " + mail + ", a password reset link is on its way.");
+          resetAllowedAt = Date.now() + RESET_COOLDOWN_MS;
+          notify("If an account exists for " + mail + ", a password reset link is on its way.", false, true);
           return;
         }
 
         if (currentMode === "update") {
-          const { error } = await window.supabaseClient.auth.updateUser({
-            password: workPass.value
-          });
+          if (workPass.value.length < MIN_PASSWORD) {
+            notify("Use at least " + MIN_PASSWORD + " characters.", true);
+            return;
+          }
+          const { error } = await sb.auth.updateUser({ password: workPass.value });
           if (error) throw error;
           workPass.value = "";
-          setMode("login");
-          notify("Password updated. You can now sign in.");
+          history.replaceState(null, "", window.location.pathname);
+          notify("Password saved.");
+          await enterIfAllowed();
           return;
         }
 
         if (currentMode === "register") {
-          const { data, error } = await window.supabaseClient.auth.signUp({
+          const first = firstName.value.trim();
+          const last = lastName.value.trim();
+          if (!first || !last) {
+            notify("Enter your first and last name.", true);
+            return;
+          }
+          const { data, error } = await sb.auth.signUp({
             email: mail,
             password: workPass.value,
             options: {
-              emailRedirectTo: new URL("dashboard.html", window.location.href).href
+              emailRedirectTo: pageUrl("index.html"),
+              data: { first_name: first, last_name: last, full_name: first + " " + last }
             }
           });
           if (error) throw error;
-
+          // Supabase answers an existing e-mail with a user that has no identities.
+          if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+            notify("This e-mail is already registered. Sign in, or use Reset password.", true, true);
+            return;
+          }
+          portalForm.reset();
           if (data.session) {
-            window.location.assign("dashboard.html");
+            await enterIfAllowed();   // e-mail confirmation is off: usually "pending"
           } else {
-            notify("Account created. Check your email to confirm it before signing in.");
+            setMode("login");
+            notify("Account created. Confirm your e-mail, then wait for a Superadmin to approve your account.", false, true);
           }
           return;
         }
 
-        const { error } = await window.supabaseClient.auth.signInWithPassword({
-          email: mail,
-          password: workPass.value
-        });
+        const { error } = await sb.auth.signInWithPassword({ email: mail, password: workPass.value });
         if (error) throw error;
-        window.location.assign("dashboard.html");
+        await enterIfAllowed();
       } catch (error) {
         notify(error.message || "Authentication failed. Please try again.", true);
       } finally {
         btnAction.disabled = false;
       }
     };
+
+    setMode("login");
+    initPage();
   </script>
 </body>
 </html>

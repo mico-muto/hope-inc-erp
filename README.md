@@ -8,4 +8,14 @@ For local testing, open a terminal in the project folder, run `python -m http.se
 
 Supabase's default email service is for testing and restricts recipients; configure valid custom SMTP for general delivery. The sign-in page supports confirmation resend, reset-password requests, and password recovery links, but it cannot fix mail-provider or dashboard URL configuration errors.
 
-The admin dashboard is still separate from Supabase Auth and uses its own `/api/...` endpoints.
+## Accounts, roles and rights (Sprint 1)
+
+Run these once in the Supabase **SQL editor**, in this order:
+
+1. `HopeDB_audit.sql` – the HOPE tables, sample data and audit triggers.
+2. `db/sprint1_users_and_rights.sql` – accounts, roles, the 36-right catalogue, sign-up handling and the functions the pages call.
+3. The commented block at the end of `db/sprint1_users_and_rights.sql` – put in each team member's e-mail to make them Superadmin, then run it. Each member then uses **Create account** (or **Reset password** if they already signed up) with that e-mail.
+
+Keep **Confirm email** turned on under **Authentication → Providers → Email**: a seeded or Admin-added e-mail gets its role as soon as someone signs up with it, so the address must be proven.
+
+Shared code lives in `js/app-shell.js` (session check, rights, sidebar). Every check is repeated in the database (row-level security and the `admin_*` / `superadmin_*` functions), so hiding a button is never the only protection. Every change to accounts and rights is written to `audit_log`.
