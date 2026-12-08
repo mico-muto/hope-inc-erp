@@ -252,6 +252,19 @@
       cursor: pointer;
     }
 
+    .name-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field-hint {
+      display: block;
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 6px !important;
+    }
+
     .meta-row {
       display: flex;
       justify-content: space-between;
@@ -399,6 +412,21 @@
         <div class="status-alert" id="statusAlert"></div>
 
         <form id="portalForm">
+          <div class="name-row" id="nameFields" style="display:none">
+            <div class="field">
+              <label for="firstName">First name</label>
+              <div class="field-input-wrap">
+                <input type="text" id="firstName" autocomplete="given-name" maxlength="40" placeholder="Juan">
+              </div>
+            </div>
+            <div class="field">
+              <label for="lastName">Last name</label>
+              <div class="field-input-wrap">
+                <input type="text" id="lastName" autocomplete="family-name" maxlength="40" placeholder="Dela Cruz">
+              </div>
+            </div>
+          </div>
+
           <div class="field">
             <label for="workEmail">Work email</label>
             <div class="field-input-wrap">
@@ -412,6 +440,7 @@
               <input type="password" id="workPass" autocomplete="current-password" minlength="6" required placeholder="Enter your password">
               <button type="button" class="eye-btn" id="togglePass">Show</button>
             </div>
+            <span class="field-hint" id="passHint" style="display:none">At least 8 characters.</span>
           </div>
 
           <div class="meta-row" id="optionsRow">
@@ -435,6 +464,10 @@
   <script>
     const workEmail = document.getElementById("workEmail");
     const workPass = document.getElementById("workPass");
+    const firstName = document.getElementById("firstName");
+    const lastName = document.getElementById("lastName");
+    const nameFields = document.getElementById("nameFields");
+    const passHint = document.getElementById("passHint");
     const togglePass = document.getElementById("togglePass");
     const portalForm = document.getElementById("portalForm");
     const statusAlert = document.getElementById("statusAlert");
@@ -448,6 +481,7 @@
     const optionsRow = document.getElementById("optionsRow");
     const btnAction = document.getElementById("btnAction");
 
+    const MIN_PASSWORD = 8;
     let currentMode = "login";
     let notificationTimeout;
 
@@ -457,19 +491,27 @@
       togglePass.innerText = isHidden ? "Hide" : "Show";
     };
 
-    function notify(text, isError = false) {
+    // sticky = keep the message until the next one (for things to act on)
+    function notify(text, isError = false, sticky = false) {
       clearTimeout(notificationTimeout);
       statusAlert.innerText = text;
       statusAlert.className = "status-alert active" + (isError ? " error" : "");
-      notificationTimeout = setTimeout(() => {
-        statusAlert.className = "status-alert";
-      }, 3500);
+      statusAlert.setAttribute("role", isError ? "alert" : "status");
+      if (!sticky) {
+        notificationTimeout = setTimeout(() => {
+          statusAlert.className = "status-alert";
+        }, 5000);
+      }
     }
 
     function setMode(mode) {
       currentMode = mode;
       [tabLogin, tabRegister, tabReset].forEach(btn => btn.classList.remove("active"));
       navTabs.style.display = mode === "update" ? "none" : "flex";
+      nameFields.style.display = mode === "register" ? "grid" : "none";
+      firstName.required = lastName.required = mode === "register";
+      passHint.style.display = mode === "register" ? "block" : "none";
+      workPass.minLength = mode === "register" ? MIN_PASSWORD : 6;
       workPass.required = mode !== "reset";
       workPass.autocomplete = mode === "update" ? "new-password" : "current-password";
       document.querySelector('label[for="workPass"]').innerText =
@@ -535,19 +577,36 @@
         }
 
         if (currentMode === "register") {
+          // New accounts start as pending Users (db/sprint1_users_and_rights.sql)
+          // until a Superadmin approves them.
+          const first = firstName.value.trim();
+          const last = lastName.value.trim();
+          if (!first || !last) {
+            notify("Enter your first and last name.", true);
+            return;
+          }
           const { data, error } = await window.supabaseClient.auth.signUp({
             email: mail,
             password: workPass.value,
             options: {
-              emailRedirectTo: new URL("dashboard.html", window.location.href).href
+              emailRedirectTo: new URL("index.html", window.location.href).href,
+              data: { first_name: first, last_name: last, full_name: first + " " + last }
             }
           });
           if (error) throw error;
-
+          // Supabase answers an existing e-mail with a user that has no identities.
+          if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+            notify("This e-mail is already registered. Sign in, or use Reset password.", true, true);
+            return;
+          }
+          portalForm.reset();
+          setMode("login");
           if (data.session) {
-            window.location.assign("dashboard.html");
+            // E-mail confirmation is off: do not stay signed in while pending.
+            await window.supabaseClient.auth.signOut();
+            notify("Account created. Wait for a Superadmin to approve your account.", false, true);
           } else {
-            notify("Account created. Check your email to confirm it before signing in.");
+            notify("Account created. Confirm your e-mail, then wait for a Superadmin to approve your account.", false, true);
           }
           return;
         }
