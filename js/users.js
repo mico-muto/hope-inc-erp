@@ -1,6 +1,6 @@
-// User Management (S1-DEV-05, 06).
+// User Management (S1-DEV-05, 06, 07).
 //   Admin: sees Users and Admins (never Superadmins); manages Users only:
-//          Add User, Edit, Block/Unblock, send password link.
+//          Add User, Edit, Block/Unblock, Rights, send password link.
 //   Superadmin: manages everyone except their own role and block status;
 //          also approves pending sign-ups and designates Admins.
 // The database functions in db/sprint1_users_and_rights.sql check all of
@@ -21,7 +21,9 @@
     rows: [],
     tab: 'all',
     search: '',
-    editing: null       // row being edited, or null when adding
+    editing: null,      // row being edited, or null when adding
+    rightsFor: null,    // row whose rights dialog is open
+    catalogue: null     // { modules: [...], rights: [...] }
   };
 
   // ---------- helpers ----------
@@ -64,6 +66,17 @@
     }
     state.rows = data || [];
     render();
+  }
+
+  async function loadCatalogue() {
+    if (state.catalogue) return state.catalogue;
+    const [mods, rights] = await Promise.all([
+      sb.from('app_module').select('module_code, label, sort_order').order('sort_order'),
+      sb.from('app_right').select('right_code, module_code, label, sort_order').order('sort_order')
+    ]);
+    if (mods.error || rights.error) throw mods.error || rights.error;
+    state.catalogue = { modules: mods.data, rights: rights.data };
+    return state.catalogue;
   }
 
   // ---------- list ----------
@@ -120,6 +133,7 @@
       else b.push('<span class="text-xs text-amber-700 mr-1">Awaiting approval</span>');
     }
     b.push(actionButton('edit', r.id, 'Edit'));
+    if (r.role === 'user') b.push(actionButton('rights', r.id, 'Rights', 'blue'));
     b.push(r.is_blocked ? actionButton('unblock', r.id, 'Unblock', 'green') : actionButton('block', r.id, 'Block', 'red'));
     if (r.account_status === 'approved' && !r.is_blocked) b.push(actionButton('link', r.id, 'Password link'));
     return '<div class="flex flex-nowrap justify-end gap-1.5">' + b.join('') + '</div>';
@@ -218,10 +232,85 @@
     }
   }
 
+  // ---------- rights ----------
+  async function openRights(row) {
+    state.rightsFor = row;
+    $('rightsTitle').textContent = 'Rights for ' + fullName(row);
+    $('rightsBody').innerHTML = '<p class="text-sm text-stone-400">Loading…</p>';
+    showError($('rightsError'), '');
+    Hope.openDialog('rightsDialog');
+
+    try {
+      const cat = await loadCatalogue();
+      const { data, error } = await sb.from('user_permission')
+        .select('right_code').eq('app_user_id', row.id).eq('is_deleted', false);
+      if (error) throw error;
+      const ticked = new Set(data.map((d) => d.right_code));
+
+      $('rightsBody').innerHTML = cat.modules.map((m) => {
+        const rights = cat.rights.filter((r) => r.module_code === m.module_code);
+        const on = ticked.has(m.module_code);
+        return '<fieldset class="border border-stone-200 rounded-xl p-4" data-module="' + esc(m.module_code) + '">' +
+          '<legend class="px-1"><label class="inline-flex items-center gap-2 font-semibold text-slate-900 text-sm">' +
+          '<input type="checkbox" class="module-box w-4 h-4 accent-blue-600" value="' + esc(m.module_code) + '"' + (on ? ' checked' : '') + '>' +
+          esc(m.label) + '</label></legend>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 mt-1">' +
+          rights.map((r) =>
+            '<label class="inline-flex items-center gap-2 text-sm text-slate-700">' +
+            '<input type="checkbox" class="right-box w-4 h-4 accent-blue-600" value="' + esc(r.right_code) + '"' +
+            (ticked.has(r.right_code) ? ' checked' : '') + '>' + esc(r.label) + '</label>').join('') +
+          '</div></fieldset>';
+      }).join('');
+      syncModuleBoxes();
+    } catch (error) {
+      $('rightsBody').innerHTML = '';
+      showError($('rightsError'), 'Could not load rights: ' + Hope.friendlyError(error));
+    }
+  }
+
+  // A module's own box switches its rights on or off (greyed out when off).
+  function syncModuleBoxes() {
+    document.querySelectorAll('#rightsBody fieldset').forEach((fs) => {
+      const on = fs.querySelector('.module-box').checked;
+      fs.querySelectorAll('.right-box').forEach((box) => {
+        box.disabled = !on;
+        box.closest('label').classList.toggle('opacity-50', !on);
+      });
+    });
+  }
+
+  function setAllRights(on) {
+    document.querySelectorAll('#rightsBody input[type=checkbox]').forEach((box) => { box.checked = on; });
+    syncModuleBoxes();
+  }
+
+  async function saveRights(e) {
+    e.preventDefault();
+    const codes = [];
+    document.querySelectorAll('#rightsBody fieldset').forEach((fs) => {
+      const mod = fs.querySelector('.module-box');
+      if (!mod.checked) return;              // rights under an unticked module are dropped
+      codes.push(mod.value);
+      fs.querySelectorAll('.right-box:checked').forEach((b) => codes.push(b.value));
+    });
+
+    $('rightsSaveBtn').disabled = true;
+    try {
+      const { data, error } = await sb.rpc('admin_set_rights', { p_id: state.rightsFor.id, p_codes: codes });
+      if (error) return showError($('rightsError'), Hope.friendlyError(error));
+      Hope.closeDialog('rightsDialog');
+      Hope.toast(data ? 'Rights saved (' + data + ' change' + (data === 1 ? '' : 's') + ').' : 'No changes to save.');
+      await loadUsers();
+    } finally {
+      $('rightsSaveBtn').disabled = false;
+    }
+  }
+
   // ---------- row actions ----------
   async function onAction(action, row) {
     const name = fullName(row);
     if (action === 'edit') return openUserForm(row);
+    if (action === 'rights') return openRights(row);
 
     if (action === 'approve') {
       const ok = await Hope.confirmAction({ title: 'Approve ' + name + '?', message: 'They will be able to sign in as a User. Give them rights afterwards.', confirmLabel: 'Approve' });
@@ -263,6 +352,10 @@
     });
     $('addUserBtn').addEventListener('click', () => openUserForm(null));
     $('userForm').addEventListener('submit', saveUser);
+    $('rightsForm').addEventListener('submit', saveRights);
+    $('rightsBody').addEventListener('change', (e) => { if (e.target.classList.contains('module-box')) syncModuleBoxes(); });
+    $('rightsAll').addEventListener('click', () => setAllRights(true));
+    $('rightsNone').addEventListener('click', () => setAllRights(false));
     document.querySelectorAll('[data-dialog] [data-close]').forEach((b) =>
       b.addEventListener('click', () => Hope.closeDialog(b.closest('[data-dialog]').id)));
   }
@@ -273,7 +366,7 @@
     state.me = ctx.access;
     $('scopeNote').textContent = state.me.isSuperadmin
       ? 'As Superadmin you manage every account, approve new sign-ups and assign roles.'
-      : 'As Admin you manage Users. Admin rows are read-only and Superadmin accounts are hidden.';
+      : 'As Admin you manage Users and their rights. Admin rows are read-only and Superadmin accounts are hidden.';
     wireEvents();
     await loadUsers();
   }

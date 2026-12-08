@@ -103,6 +103,31 @@
     </form>
   </div>
 
+  <!-- Rights -->
+  <div id="rightsDialog" data-dialog class="fixed inset-0 bg-slate-900/60 z-[60] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="rightsTitle">
+    <form id="rightsForm" class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between border-b px-6 py-4">
+        <div>
+          <h3 id="rightsTitle" class="text-lg font-bold text-slate-900">Rights</h3>
+          <p class="text-xs text-stone-500">Tick a module to switch it on, then choose what this user may do in it.</p>
+        </div>
+        <button type="button" data-close class="text-slate-400 hover:text-slate-600 p-1 rounded-lg" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex gap-2 px-6 pt-4">
+        <button type="button" id="rightsAll" class="px-3 py-1.5 text-xs font-semibold rounded-md border border-stone-300 hover:bg-stone-50">All</button>
+        <button type="button" id="rightsNone" class="px-3 py-1.5 text-xs font-semibold rounded-md border border-stone-300 hover:bg-stone-50">None</button>
+      </div>
+      <div id="rightsBody" class="px-6 py-4 space-y-4 overflow-y-auto"></div>
+      <p id="rightsError" class="hidden mx-6 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></p>
+      <div class="flex justify-end gap-2 border-t px-6 py-4">
+        <button type="button" data-close class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button type="submit" id="rightsSaveBtn" class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-60">Save rights</button>
+      </div>
+    </form>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="js/app-shell.js"></script>
