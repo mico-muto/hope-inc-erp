@@ -1,7 +1,8 @@
-// User Management (S1-DEV-05).
+// User Management (S1-DEV-05, 06).
 //   Admin: sees Users and Admins (never Superadmins); manages Users only:
 //          Add User, Edit, Block/Unblock, send password link.
-//   Superadmin: manages everyone except their own block status.
+//   Superadmin: manages everyone except their own role and block status;
+//          also approves pending sign-ups and designates Admins.
 // The database functions in db/sprint1_users_and_rights.sql check all of
 // this again, so the buttons here are only a convenience.
 
@@ -114,7 +115,10 @@
     if (!canManage(r)) return '<span class="text-stone-400" title="Admins manage Users only">—</span>';
 
     const b = [];
-    if (r.account_status === 'pending') b.push('<span class="text-xs text-amber-700 mr-1">Awaiting approval</span>');
+    if (r.account_status === 'pending') {
+      if (state.me.isSuperadmin) b.push(actionButton('approve', r.id, 'Approve', 'green'));
+      else b.push('<span class="text-xs text-amber-700 mr-1">Awaiting approval</span>');
+    }
     b.push(actionButton('edit', r.id, 'Edit'));
     b.push(r.is_blocked ? actionButton('unblock', r.id, 'Unblock', 'green') : actionButton('block', r.id, 'Block', 'red'));
     if (r.account_status === 'approved' && !r.is_blocked) b.push(actionButton('link', r.id, 'Password link'));
@@ -145,6 +149,7 @@
   function openUserForm(row) {
     state.editing = row;
     const adding = !row;
+    const me = state.me;
     $('userDialogTitle').textContent = adding ? 'Add User' : 'Edit ' + fullName(row);
     $('fFirst').value = adding ? '' : row.first_name;
     $('fLast').value = adding ? '' : row.last_name;
@@ -154,11 +159,12 @@
       ? 'They get an e-mail with a link to set their password.'
       : 'The e-mail is their sign-in and cannot be changed here.';
 
-    // New accounts added here are always Users.
-    $('roleField').classList.toggle('hidden', !adding);
-    $('fRole').disabled = true;
+    // Only a Superadmin chooses roles, and never their own.
+    const roleEditable = me.isSuperadmin && (adding || !isMe(row));
+    $('roleField').classList.toggle('hidden', !roleEditable && !adding);
+    $('fRole').disabled = !roleEditable;
     $('fRole').value = adding ? 'user' : row.role;
-    $('roleHint').textContent = 'New accounts start as Users.';
+    $('roleHint').textContent = roleEditable ? 'Admins manage Users; a Superadmin manages everyone.' : 'Admins can add Users only.';
 
     showError($('userFormError'), '');
     Hope.openDialog('userDialog');
@@ -169,6 +175,7 @@
     const first = $('fFirst').value.trim();
     const last = $('fLast').value.trim();
     const email = $('fEmail').value.trim().toLowerCase();
+    const role = $('fRole').value;
     const err = $('userFormError');
 
     if (!first || !last) return showError(err, 'Enter a first and last name.');
@@ -178,7 +185,7 @@
     try {
       if (!state.editing) {
         const { error } = await sb.rpc('admin_add_user', {
-          p_email: email, p_first_name: first, p_last_name: last, p_role: 'user'
+          p_email: email, p_first_name: first, p_last_name: last, p_role: state.me.isSuperadmin ? role : 'user'
         });
         if (error) return showError(err, Hope.friendlyError(error));
         Hope.closeDialog('userDialog');
@@ -195,6 +202,13 @@
           const { error } = await sb.rpc('admin_update_user', { p_id: row.id, p_first_name: first, p_last_name: last });
           if (error) return showError(err, Hope.friendlyError(error));
         }
+        if (!$('fRole').disabled && role !== row.role) {
+          const { error } = await sb.rpc('superadmin_set_role', { p_id: row.id, p_role: role });
+          if (error) {
+            await loadUsers();
+            return showError(err, Hope.friendlyError(error));
+          }
+        }
         Hope.closeDialog('userDialog');
         Hope.toast('Changes saved.');
       }
@@ -209,7 +223,13 @@
     const name = fullName(row);
     if (action === 'edit') return openUserForm(row);
 
-    if (action === 'block' || action === 'unblock') {
+    if (action === 'approve') {
+      const ok = await Hope.confirmAction({ title: 'Approve ' + name + '?', message: 'They will be able to sign in as a User. Give them rights afterwards.', confirmLabel: 'Approve' });
+      if (!ok) return;
+      const { error } = await sb.rpc('superadmin_approve_user', { p_id: row.id });
+      if (error) return Hope.toast(Hope.friendlyError(error), 'error');
+      Hope.toast(name + ' approved.');
+    } else if (action === 'block' || action === 'unblock') {
       const block = action === 'block';
       const ok = await Hope.confirmAction(block
         ? { title: 'Block ' + name + '?', message: 'They are signed out of every page and cannot sign in until unblocked.', confirmLabel: 'Block', danger: true }
@@ -252,7 +272,7 @@
     if (!ctx) return;
     state.me = ctx.access;
     $('scopeNote').textContent = state.me.isSuperadmin
-      ? 'As Superadmin you manage every account.'
+      ? 'As Superadmin you manage every account, approve new sign-ups and assign roles.'
       : 'As Admin you manage Users. Admin rows are read-only and Superadmin accounts are hidden.';
     wireEvents();
     await loadUsers();
