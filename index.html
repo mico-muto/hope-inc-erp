@@ -463,8 +463,9 @@
   <script src="supabase-config.js"></script>
   <script>
     // Sign-in page: log in, create account, reset password, and set a
-    // password from an e-mailed link (S1-DEV-02, 03).
-    // Supabase Auth stores only salted password hashes.
+    // password from an e-mailed link (S1-DEV-02, 03, 04).
+    // Supabase Auth stores only salted password hashes and makes reset and
+    // set-password links single-use with an expiry.
     const sb = window.supabaseClient;
     const $ = (id) => document.getElementById(id);
 
@@ -486,6 +487,8 @@
     const passLabel = document.querySelector('label[for="workPass"]');
 
     const MIN_PASSWORD = 8;
+    const RESET_COOLDOWN_MS = 60000;   // one reset e-mail per minute
+    let resetAllowedAt = 0;
     let currentMode = "login";
     let notificationTimeout;
 
@@ -590,6 +593,14 @@
     });
 
     async function initPage() {
+      // Expired or already-used links come back with an error in the URL.
+      const linkError = hash.get("error_description") || query.get("error_description");
+      if (linkError) {
+        notify("This link is invalid or has expired. Request a new one with Reset password.", true, true);
+        history.replaceState(null, "", window.location.pathname);
+        setMode("reset");
+        return;
+      }
       const reason = query.get("authError");
       if (reason && ACCOUNT_MESSAGES[reason]) notify(ACCOUNT_MESSAGES[reason], true, true);
 
@@ -610,9 +621,15 @@
 
       try {
         if (currentMode === "reset") {
+          const wait = Math.ceil((resetAllowedAt - Date.now()) / 1000);
+          if (wait > 0) {
+            notify("A link was just sent. You can request another in " + wait + " s.", true);
+            return;
+          }
           const { error } = await sb.auth.resetPasswordForEmail(mail, { redirectTo: pageUrl("index.html") });
           if (error) throw error;
-          notify("If an account exists for " + mail + ", a password reset link is on its way.");
+          resetAllowedAt = Date.now() + RESET_COOLDOWN_MS;
+          notify("If an account exists for " + mail + ", a password reset link is on its way.", false, true);
           return;
         }
 
