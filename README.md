@@ -18,4 +18,16 @@ Run these once in the Supabase **SQL editor**, in this order:
 
 Keep **Confirm email** turned on under **Authentication → Providers → Email**: a seeded or Admin-added e-mail gets its role as soon as someone signs up with it, so the address must be proven.
 
+How it works:
+
+| Page | What it does |
+| --- | --- |
+| `index.html` | Sign in, create account (starts as a pending User), reset password, set password from an e-mailed link. Pending and blocked accounts are signed out with a message. |
+| `dashboard.html` | Sidebar, live counts and module tiles follow the user's role and rights. Modules not built yet show "Soon". |
+| `users.html` | User Management for Admins and Superadmins: add, edit, block/unblock, rights. A Superadmin also approves sign-ups and assigns roles. |
+
 Shared code lives in `js/app-shell.js` (session check, rights, sidebar). Every check is repeated in the database (row-level security and the `admin_*` / `superadmin_*` functions), so hiding a button is never the only protection. Every change to accounts and rights is written to `audit_log`.
+
+Add User sends a one-time set-password link through Supabase's e-mail; the default Supabase mailer allows only a few e-mails per hour, so set up custom SMTP before inviting many people.
+
+The old `AdminDashboard/` prototype calls `/api/...` endpoints that do not exist; `dashboard.html` and `users.html` replace it.
