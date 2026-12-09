@@ -1,0 +1,28 @@
+{
+  "name": "hope-inc-erp",
+  "version": "1.0.0",
+  "description": "The sign-in page uses Supabase Auth with the project's URL and publishable key configured in `index.html`. In the Supabase dashboard, enable the Email provider and set the Site URL under **Authentication → URL Configuration** to the URL where this page is served. Add the exact local or deployed `dashboard.html` URL to the allowed redirect URLs; sign-up confirmation links return to that dashboard.",
+  "main": "supabase-config.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:smoke": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mico-muto/hope-inc-erp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mico-muto/hope-inc-erp/issues"
+  },
+  "homepage": "https://github.com/mico-muto/hope-inc-erp#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
