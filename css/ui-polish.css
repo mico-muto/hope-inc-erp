@@ -109,3 +109,8 @@ main > header h1 {
   border-radius: 0.75rem;
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
 }
+
+#pageContent [role="alert"],
+[data-dialog] [role="alert"] {
+  border-left: 4px solid #dc2626;
+}
