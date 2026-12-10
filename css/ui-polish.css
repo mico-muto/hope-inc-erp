@@ -62,3 +62,7 @@ main > header h1 {
   color: #475569;
   letter-spacing: 0.055em;
 }
+
+#pageContent table tbody tr {
+  transition: background-color 140ms ease;
+}
