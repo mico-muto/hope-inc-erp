@@ -88,3 +88,10 @@ main > header h1 {
 [data-dialog] {
   backdrop-filter: blur(3px);
 }
+
+[data-dialog] input:not([type="hidden"]),
+[data-dialog] select,
+[data-dialog] textarea {
+  background-color: #fffefa;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
