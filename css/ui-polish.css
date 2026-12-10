@@ -95,3 +95,11 @@ main > header h1 {
   background-color: #fffefa;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
+
+#pageContent button:not(:disabled) {
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+}
+
+#pageContent button:not(:disabled):active {
+  transform: scale(0.98);
+}
