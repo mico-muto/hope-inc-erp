@@ -56,3 +56,9 @@ main > header h1 {
   place-items: center;
   border-radius: 0.5rem;
 }
+
+#pageContent table thead th {
+  background-color: #f8f6f0;
+  color: #475569;
+  letter-spacing: 0.055em;
+}
