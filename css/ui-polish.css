@@ -84,3 +84,7 @@ main > header h1 {
   border-radius: 0.75rem;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
+
+[data-dialog] {
+  backdrop-filter: blur(3px);
+}
