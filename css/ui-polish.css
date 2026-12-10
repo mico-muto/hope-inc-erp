@@ -114,3 +114,16 @@ main > header h1 {
 [data-dialog] [role="alert"] {
   border-left: 4px solid #dc2626;
 }
+
+@media print {
+  .report-table th {
+    color: #334155;
+    font-size: 9pt;
+    letter-spacing: 0.04em;
+  }
+
+  .report-table td {
+    color: #111827;
+    line-height: 1.35;
+  }
+}
