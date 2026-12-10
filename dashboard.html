@@ -10,30 +10,31 @@
 <body class="bg-brand-contentBg text-brand-textMain font-sans antialiased min-h-screen flex flex-col md:flex-row overflow-x-hidden">
   <!-- The sidebar is added by js/app-shell.js from the user's role and rights. -->
 
-  <main class="flex-1 flex flex-col min-w-0 min-h-screen p-4 sm:p-6 md:p-8 space-y-6">
-    <header class="flex items-center justify-between pb-2 border-b border-stone-200/60">
+  <main class="w-full flex-1 flex flex-col min-w-0 min-h-screen p-4 sm:p-6 md:p-8 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-stone-200/60">
       <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
-      <span id="roleBadge" class="px-3 py-1 text-xs font-bold rounded-full uppercase border">…</span>
+      <span id="roleBadge" class="shrink-0 px-3 py-1 text-xs font-bold rounded-full uppercase border">…</span>
     </header>
 
     <div id="pageContent" class="space-y-6">
       <!-- Welcome banner -->
-      <section class="bg-brand-bannerBg text-white rounded-xl p-6 sm:p-8 shadow-md relative overflow-hidden">
+      <section class="bg-brand-bannerBg text-white rounded-xl p-5 sm:p-8 shadow-md relative overflow-hidden">
         <div class="relative z-10 max-w-3xl space-y-2">
           <h2 class="text-xl sm:text-2xl font-bold tracking-tight" id="welcomeHeading">Welcome back!</h2>
-          <p class="text-blue-100 text-sm sm:text-base leading-relaxed" id="welcomeSubtext"></p>
+          <p class="pr-10 sm:pr-0 text-blue-100 text-sm sm:text-base leading-relaxed" id="welcomeSubtext"></p>
         </div>
-        <div class="absolute -right-10 -bottom-10 opacity-10 pointer-events-none" aria-hidden="true">
-          <svg class="w-64 h-64 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+        <div class="absolute -right-6 -bottom-6 sm:-right-10 sm:-bottom-10 opacity-10 pointer-events-none" aria-hidden="true">
+          <svg class="w-40 h-40 sm:w-64 sm:h-64 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
         </div>
       </section>
 
       <!-- Live counts for the modules this user may open -->
-      <section id="statCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6"></section>
+      <section id="statCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"></section>
 
       <!-- Module tiles: open, coming soon, or locked by rights -->
       <section class="space-y-4 pt-2">
         <h3 class="text-lg font-bold text-slate-900 tracking-tight">Quick Actions</h3>
+        <div id="moduleAccessNotice" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status"></div>
         <div id="quickActions" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
     </div>

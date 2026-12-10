@@ -16,15 +16,16 @@ window.Hope = (function () {
   // Modules from the Student Guide (1.1). "built" turns true as each
   // module's page is added in later sprints.
   const MODULES = [
-    { code: 'CUSTOMER', label: 'Customers',       href: 'customers.html', built: false, icon: 'customers' },
-    { code: 'PRODUCT',  label: 'Products',        href: 'products.html',  built: false, icon: 'products' },
-    { code: 'HR',       label: 'Human Resources', href: 'hr.html',        built: false, icon: 'hr' },
-    { code: 'SALES',    label: 'Sales',           href: 'sales.html',     built: false, icon: 'sales' },
-    { code: 'REPORTS',  label: 'Reports',         href: 'reports.html',   built: false, icon: 'reports' }
+    { code: 'CUSTOMER', label: 'Customers',       href: 'customers.html', built: true, icon: 'customers' },
+    { code: 'PRODUCT',  label: 'Products',        href: 'products.html',  built: true, icon: 'products' },
+    { code: 'HR',       label: 'Human Resources', href: 'hr.html',        built: true, icon: 'hr' },
+    { code: 'SALES',    label: 'Sales',           href: 'sales.html',     built: true, icon: 'sales' },
+    { code: 'REPORTS',  label: 'Reports',         href: 'reports.html',   built: true, icon: 'reports' }
   ];
 
   const ADMIN_ITEMS = [
-    { code: 'USERS', label: 'User Management', href: 'users.html', built: true, icon: 'users', roles: ['superadmin', 'admin'] }
+    { code: 'USERS', label: 'User Management', href: 'users.html', built: true, icon: 'users', roles: ['superadmin', 'admin'] },
+    { code: 'AUDIT', label: 'Audit Log',       href: 'audit.html', built: true, icon: 'audit', roles: ['superadmin'] }
   ];
 
   const ICONS = {
@@ -35,7 +36,8 @@ window.Hope = (function () {
     sales: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
     reports: 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
     users: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z',
-    lock: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'
+    audit: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01',
+    lock:'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'
   };
 
   const ROLE_LABELS = { superadmin: 'Superadmin', admin: 'Admin', user: 'User' };
@@ -63,7 +65,22 @@ window.Hope = (function () {
     if (error.code === '42501' && /permission denied/i.test(msg)) {
       return 'You do not have the right to do this. Ask an Admin.';
     }
-    return msg;   // messages raised by our database functions are already readable
+    // Raw PostgreSQL rule messages (a form check did not catch them first).
+    // Messages our own database functions raise are already readable.
+    const raw = /violates|invalid input|out of range|overflow|too long|null value/i.test(msg);
+    const RULES = {
+      '23505': 'That code or record already exists. Refresh the page and try again.',
+      '23503': 'This record refers to something that does not exist, or is still used elsewhere.',
+      '23514': 'A value is not allowed (check dates, amounts and quantities).',
+      '23502': 'A required value is missing.',
+      '22P02': 'A value is not in the right format.',
+      '22007': 'A date is not in the right format.',
+      '22008': 'A date is out of range.',
+      '22003': 'A number is too large.',
+      '22001': 'A value is too long.'
+    };
+    if (raw && RULES[error.code]) return RULES[error.code];
+    return msg;
   }
 
   // ---------- toast ----------
@@ -88,27 +105,39 @@ window.Hope = (function () {
 
   // ---------- dialogs ----------
   // A dialog is any element with data-dialog; it starts with class "hidden".
+  // Dialogs can open on top of each other (a form over a history list);
+  // Escape closes the one opened last, and focus returns to where it was.
+  const openStack = [];
+
   function openDialog(id) {
     const d = $(id);
+    if (!d.classList.contains('hidden')) return;
+    d._returnFocus = document.activeElement;
     d.classList.remove('hidden');
     d.classList.add('flex');
-    const first = d.querySelector('[autofocus], input:not([readonly]):not([type=hidden]):not([disabled]), select, textarea');
+    openStack.push(id);
+    const first = d.querySelector('[autofocus], input:not([readonly]):not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([readonly])');
     setTimeout(() => (first || d.querySelector('button')).focus(), 30);
   }
 
   function closeDialog(id) {
     const d = $(id);
-    if (!d.classList.contains('hidden')) {
+    if (d && !d.classList.contains('hidden')) {
       d.classList.add('hidden');
       d.classList.remove('flex');
+      const at = openStack.lastIndexOf(id);
+      if (at >= 0) openStack.splice(at, 1);
+      const back = d._returnFocus;
+      d._returnFocus = null;
+      if (back && document.contains(back) && typeof back.focus === 'function') back.focus();
       d.dispatchEvent(new Event('dialogclose'));
     }
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const open = [...document.querySelectorAll('[data-dialog].flex')];
-    if (open.length) closeDialog(open[open.length - 1].id);
+    if (e.key !== 'Escape' || !openStack.length) return;
+    e.preventDefault();
+    closeDialog(openStack[openStack.length - 1]);
   });
 
   // Resolves true when the user confirms, false on Cancel or Escape.
@@ -158,17 +187,18 @@ window.Hope = (function () {
     raw = raw || {};
     const role = raw.status === 'approved' && raw.role ? String(raw.role).toLowerCase() : null;
     const codes = new Set((raw.codes || []).map((c) => String(c).toUpperCase()));
+    const isAdmin = role === 'admin' || role === 'superadmin';
     return {
       id: raw.id ?? null,
       status: raw.status || 'unknown',
       role,
       roleLabel: ROLE_LABELS[role] || 'No access',
-      isAdmin: role === 'admin' || role === 'superadmin',
+      isAdmin,
       isSuperadmin: role === 'superadmin',
       firstName: raw.first_name || '',
       lastName: raw.last_name || '',
-      can: (code) => role !== null && codes.has(String(code).toUpperCase()),
-      canView: (module) => role !== null && codes.has(String(module).toUpperCase())
+      can: (code) => role !== null && (isAdmin || codes.has(String(code).toUpperCase())),
+      canView: (module) => role !== null && (isAdmin || codes.has(String(module).toUpperCase()))
     };
   }
 
@@ -199,7 +229,7 @@ window.Hope = (function () {
       '<div class="md:hidden bg-brand-sidebar text-white flex items-center justify-between p-4 sticky top-0 z-40 shadow-md">' +
       '  <div class="flex items-center space-x-3"><div class="w-8 h-8 rounded bg-blue-600 flex items-center justify-center font-bold text-white text-lg">H</div>' +
       '  <span class="font-bold tracking-wide">Hope, Inc. ERP</span></div>' +
-      '  <button id="mobileMenuBtn" type="button" class="text-gray-300 hover:text-white" aria-label="Open menu">' +
+      '  <button id="mobileMenuBtn" type="button" class="text-gray-300 hover:text-white" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">' +
       '    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
       '</div>' +
       '<div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden"></div>' +
@@ -217,12 +247,16 @@ window.Hope = (function () {
       '</aside>';
     document.body.prepend(...shell.childNodes);
 
-    const toggle = () => {
-      $('sidebar').classList.toggle('-translate-x-full');
-      $('sidebarOverlay').classList.toggle('hidden');
+    const setMobileMenuOpen = (open) => {
+      $('sidebar').classList.toggle('-translate-x-full', !open);
+      $('sidebarOverlay').classList.toggle('hidden', !open);
+      $('mobileMenuBtn').setAttribute('aria-expanded', String(open));
+      $('mobileMenuBtn').setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     };
-    $('mobileMenuBtn').addEventListener('click', toggle);
-    $('sidebarOverlay').addEventListener('click', toggle);
+    $('mobileMenuBtn').addEventListener('click', () => {
+      setMobileMenuOpen($('sidebar').classList.contains('-translate-x-full'));
+    });
+    $('sidebarOverlay').addEventListener('click', () => setMobileMenuOpen(false));
     $('logoutBtn').addEventListener('click', signOut);
   }
 

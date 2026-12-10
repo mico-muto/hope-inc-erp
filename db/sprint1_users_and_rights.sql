@@ -210,7 +210,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
   v_id BIGINT;
 BEGIN
-  PERFORM set_config('app.username', NEW.email, true);   -- stamp: "ADD their@email ..."
+  PERFORM set_config('app.username', NEW.email, true);   -- stamp: "CREATED their@email ..."
 
   SELECT id INTO v_id FROM app_user
    WHERE lower(email) = lower(NEW.email) AND user_id IS NULL AND NOT is_deleted
@@ -283,13 +283,13 @@ $$;
 
 CREATE OR REPLACE FUNCTION has_right(p_code TEXT) RETURNS BOOLEAN
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT upper(p_code) = ANY (app_right_codes());
+  SELECT is_admin() OR upper(p_code) = ANY (app_right_codes());
 $$;
 
 -- A module opens when its own box is ticked (always, for Admins).
 CREATE OR REPLACE FUNCTION can_view(p_module TEXT) RETURNS BOOLEAN
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT upper(p_module) = ANY (app_right_codes());
+  SELECT is_admin() OR upper(p_module) = ANY (app_right_codes());
 $$;
 
 -- Everything a page needs to know about the signed-in user, in one call.
@@ -445,7 +445,7 @@ $$;
 
 -- Replaces a User's ticked boxes with p_codes (module codes and right codes).
 -- Rights under a module whose box is not ticked are dropped. Each tick and
--- untick becomes one audit_log row (ADD / DELETE / RESTORE).
+-- untick becomes one audit_log row (CREATED / DELETED / RESTORED).
 CREATE OR REPLACE FUNCTION admin_set_rights(p_id BIGINT, p_codes TEXT[]) RETURNS INT
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE

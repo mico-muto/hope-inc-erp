@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales - Hope, Inc. ERP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/theme.js"></script>
+</head>
+<body class="bg-brand-contentBg text-brand-textMain font-sans antialiased min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+  <main class="w-full flex-1 flex flex-col min-w-0 min-h-screen p-4 sm:p-6 md:p-8 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-stone-200/60">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Sales Management</h1>
+      <span id="roleBadge" class="shrink-0 px-3 py-1 text-xs font-bold rounded-full uppercase border">…</span>
+    </header>
+    <div id="pageContent" class="space-y-4">
+      <p class="text-sm text-stone-600">Create sales transactions, add product lines and record customer payments.</p>
+      <div id="salesList"></div>
+    </div>
+    <footer class="pt-8 text-center text-xs text-stone-400 border-t border-stone-200/50 mt-auto">
+      <p>Hope, Inc. Enterprise Resource Planning (ERP) System</p>
+    </footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="js/app-shell.js"></script>
+  <script src="js/crud.js"></script>
+  <script src="js/sales.js"></script>
+</body>
+</html>
