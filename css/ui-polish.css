@@ -127,3 +127,14 @@ main > header h1 {
     line-height: 1.35;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  body.bg-brand-contentBg *,
+  body.bg-brand-contentBg *::before,
+  body.bg-brand-contentBg *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
