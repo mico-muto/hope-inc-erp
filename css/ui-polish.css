@@ -66,3 +66,8 @@ main > header h1 {
 #pageContent table tbody tr {
   transition: background-color 140ms ease;
 }
+
+#pageContent table tbody tr[class*="bg-red-50/40"] {
+  background-color: #fff7f5;
+  color: #64748b;
+}
