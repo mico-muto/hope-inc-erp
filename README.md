@@ -10,21 +10,34 @@ Supabase's default email service is for testing and restricts recipients; config
 
 ## Accounts, roles and rights (Sprint 1)
 
-Run these once in the Supabase **SQL editor**, in this order:
+Run these files in the Supabase **SQL editor**, in this order:
 
-1. `HopeDB_audit.sql` – the HOPE tables, sample data and audit triggers.
-2. `db/sprint1_users_and_rights.sql` – accounts, roles, the 36-right catalogue, sign-up handling and the functions the pages call.
-3. The commented block at the end of `db/sprint1_users_and_rights.sql` – put in each team member's e-mail to make them Superadmin, then run it. Each member then uses **Create account** (or **Reset password** if they already signed up) with that e-mail.
+1. `db/sprint0_hope_base.sql` – HOPE tables, stamps, audit triggers, and shared helpers. This is the Supabase-compatible replacement for the supplied `HopeDB_audit.sql.txt`; do not run the original script, which contains destructive `DROP TABLE` statements and duplicate table definitions.
+2. `db/sprint1_users_and_rights.sql` – accounts, roles, the 36-right catalogue, sign-up handling, and user-management functions. Re-run this file in an existing project after updates to refresh the role-based access functions.
+3. `db/sprint2_customers.sql` – customer policies and permission-checked CRUD.
+4. `db/sprint2_products.sql` – product and price-history policies and CRUD.
+5. `db/sprint3_hr.sql` – employee, job, department, and job-history policies and CRUD.
+6. `db/sprint4_sales.sql` – sales, details, and payment workflows.
+7. `db/sprint4_reports.sql` – the seven read-only reports.
+8. Optionally, `db/seed_sample_data.sql` – sample records for development.
+9. The commented block at the end of `db/sprint1_users_and_rights.sql` – replace the example e-mail addresses with the initial Superadmin addresses and run it. Each member then creates an account (or resets their password if already registered).
 
 Keep **Confirm email** turned on under **Authentication → Providers → Email**: a seeded or Admin-added e-mail gets its role as soon as someone signs up with it, so the address must be proven.
+
+Regular accounts start with no module permissions. A Superadmin or Admin must open **User Management**, select the account, choose **Rights**, enable each required module and its actions, and save. If every tile is locked on the dashboard, the signed-in account has no module permissions yet; sign in as the initial Superadmin to grant them.
 
 How it works:
 
 | Page | What it does |
 | --- | --- |
 | `index.html` | Sign in, create account (starts as a pending User), reset password, set password from an e-mailed link. Pending and blocked accounts are signed out with a message. |
-| `dashboard.html` | Sidebar, live counts and module tiles follow the user's role and rights. Modules not built yet show "Soon". |
+| `dashboard.html` | Sidebar, live counts and module tiles follow the user's role and rights. |
 | `users.html` | User Management for Admins and Superadmins: add, edit, block/unblock, rights. A Superadmin also approves sign-ups and assigns roles. |
+| `customers.html` | Customer list, search and status filters; permission-controlled add/edit/delete/restore. Admins can view inactive rows and stamps. |
+| `products.html` | Product CRUD and effective-dated price history. |
+| `hr.html` | Employee, job, department, and employee job-history management. |
+| `sales.html` | Sales transactions, historical-price line totals, and payment balances. |
+| `reports.html` | Seven read-only reports, with print and PDF export. |
 
 Shared code lives in `js/app-shell.js` (session check, rights, sidebar). Every check is repeated in the database (row-level security and the `admin_*` / `superadmin_*` functions), so hiding a button is never the only protection. Every change to accounts and rights is written to `audit_log`.
 

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audit Log - Hope, Inc. ERP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/theme.js"></script>
+</head>
+<body class="bg-brand-contentBg text-brand-textMain font-sans antialiased min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+  <!-- The sidebar is added by js/app-shell.js. -->
+
+  <main class="w-full flex-1 flex flex-col min-w-0 min-h-screen p-4 sm:p-6 md:p-8 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-stone-200/60">
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Audit Log</h1>
+      <span id="roleBadge" class="shrink-0 px-3 py-1 text-xs font-bold rounded-full uppercase border">…</span>
+    </header>
+
+    <div id="pageContent" class="space-y-4">
+      <p class="text-sm text-stone-600">Every add, edit, delete and restore in the system: what changed, who did it and when. Read-only.</p>
+
+      <form id="auditFilters" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 items-end" autocomplete="off">
+        <label class="block text-sm">
+          <span class="font-medium text-slate-700">Table</span>
+          <select id="fTable" class="mt-1 w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All tables</option>
+          </select>
+        </label>
+        <label class="block text-sm">
+          <span class="font-medium text-slate-700">Action</span>
+          <select id="fAction" class="mt-1 w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All actions</option>
+            <option value="CREATED">Created</option>
+            <option value="EDITED">Edited</option>
+            <option value="DELETED">Deleted</option>
+            <option value="RESTORED">Restored</option>
+          </select>
+        </label>
+        <label class="block text-sm">
+          <span class="font-medium text-slate-700">From</span>
+          <input id="fFrom" type="date" class="mt-1 w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </label>
+        <label class="block text-sm">
+          <span class="font-medium text-slate-700">To</span>
+          <input id="fTo" type="date" class="mt-1 w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </label>
+        <label class="block text-sm">
+          <span class="font-medium text-slate-700">Record or user</span>
+          <input id="fSearch" type="search" placeholder="e.g. C-001 or admin@" class="mt-1 w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </label>
+      </form>
+
+      <section class="bg-brand-cardBg border border-brand-cardBorder rounded-xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm">
+            <thead class="bg-stone-50 text-left text-xs font-semibold text-stone-500 uppercase tracking-wider">
+              <tr>
+                <th scope="col" class="px-4 py-3">When</th>
+                <th scope="col" class="px-4 py-3">Table</th>
+                <th scope="col" class="px-4 py-3">Record</th>
+                <th scope="col" class="px-4 py-3">Action</th>
+                <th scope="col" class="px-4 py-3">By</th>
+                <th scope="col" class="px-4 py-3">Change</th>
+                <th scope="col" class="px-4 py-3 text-right"><span class="sr-only">Details</span></th>
+              </tr>
+            </thead>
+            <tbody id="auditRows" class="divide-y divide-stone-100">
+              <tr><td colspan="7" class="px-4 py-10 text-center text-stone-400">Loading the audit log…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-stone-100">
+          <p id="auditCount" class="text-xs text-stone-500"></p>
+          <button id="loadMoreBtn" type="button" class="hidden px-3 py-1.5 text-xs font-semibold rounded-md border border-stone-300 text-slate-700 hover:bg-stone-50">Load older entries</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="pt-8 text-center text-xs text-stone-400 border-t border-stone-200/50 mt-auto">
+      <p>Hope, Inc. Enterprise Resource Planning (ERP) System</p>
+    </footer>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="js/app-shell.js"></script>
+  <script src="js/crud.js"></script>
+  <script src="js/audit.js"></script>
+</body>
+</html>

@@ -490,13 +490,16 @@
     const RESET_COOLDOWN_MS = 60000;   // one reset e-mail per minute
     let resetAllowedAt = 0;
     let currentMode = "login";
+    let currentUpdatePurpose = null;
     let notificationTimeout;
 
     const pageUrl = (path) => new URL(path, window.location.href).href;
     const query = new URLSearchParams(window.location.search);
     const hash = new URLSearchParams(window.location.hash.slice(1));
     const isSetupLink = query.get("setup") === "1";      // link from Add User
-    const isRecoveryLink = hash.get("type") === "recovery";
+    const isRecoveryLink = hash.get("type") === "recovery"
+      || query.get("type") === "recovery"
+      || query.get("reset") === "1";
 
     $("togglePass").onclick = () => {
       const hidden = workPass.type === "password";
@@ -518,6 +521,7 @@
     // mode: login | register | reset | update (new password after a link)
     function setMode(mode, purpose) {
       currentMode = mode;
+      currentUpdatePurpose = mode === "update" ? purpose : null;
       [tabLogin, tabRegister, tabReset].forEach((b) => b.classList.remove("active"));
       navTabs.style.display = mode === "update" ? "none" : "flex";
       nameFields.style.display = mode === "register" ? "grid" : "none";
@@ -586,9 +590,14 @@
       if (event === "PASSWORD_RECOVERY") {
         setMode("update", "reset");
         notify("Choose a new password for your account.", false, true);
-      } else if (event === "SIGNED_IN" && session && isSetupLink && currentMode !== "update") {
-        setMode("update", "setup");
-        notify("Welcome! Set a password to finish setting up your account.", false, true);
+      } else if (event === "SIGNED_IN" && session && currentMode !== "update") {
+        if (isRecoveryLink) {
+          setMode("update", "reset");
+          notify("Choose a new password for your account.", false, true);
+        } else if (isSetupLink) {
+          setMode("update", "setup");
+          notify("Welcome! Set a password to finish setting up your account.", false, true);
+        }
       }
     });
 
@@ -609,6 +618,9 @@
       if (isSetupLink) {
         setMode("update", "setup");
         notify("Welcome! Set a password to finish setting up your account.", false, true);
+      } else if (isRecoveryLink) {
+        setMode("update", "reset");
+        notify("Choose a new password for your account.", false, true);
       } else if (!isRecoveryLink && !reason) {
         await enterIfAllowed();   // already signed in: skip the form
       }
@@ -626,7 +638,7 @@
             notify("A link was just sent. You can request another in " + wait + " s.", true);
             return;
           }
-          const { error } = await sb.auth.resetPasswordForEmail(mail, { redirectTo: pageUrl("index.html") });
+          const { error } = await sb.auth.resetPasswordForEmail(mail, { redirectTo: pageUrl("index.html?reset=1") });
           if (error) throw error;
           resetAllowedAt = Date.now() + RESET_COOLDOWN_MS;
           notify("If an account exists for " + mail + ", a password reset link is on its way.", false, true);
@@ -642,6 +654,13 @@
           if (error) throw error;
           workPass.value = "";
           history.replaceState(null, "", window.location.pathname);
+          if (currentUpdatePurpose === "reset") {
+            const { error: signOutError } = await sb.auth.signOut();
+            if (signOutError) throw signOutError;
+            setMode("login");
+            notify("Password updated. Please sign in with your new password.", false, true);
+            return;
+          }
           notify("Password saved.");
           await enterIfAllowed();
           return;

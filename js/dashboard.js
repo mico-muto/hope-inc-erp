@@ -10,12 +10,16 @@
     user: 'You have access to the modules an Admin has granted you. Contact an Admin for more rights.'
   };
 
+  // Keys returned by dashboard_stats() (db/sprint4_reports.sql has the latest version).
   const STATS = [
-    { key: 'customers', module: 'CUSTOMER', label: 'Active Customers' },
-    { key: 'products',  module: 'PRODUCT',  label: 'Active Products' },
-    { key: 'employees', module: 'HR',       label: 'Active Employees' },
-    { key: 'sales',     module: 'SALES',    label: 'Sales Transactions' }
+    { key: 'customers',     module: 'CUSTOMER', label: 'Active Customers' },
+    { key: 'products',      module: 'PRODUCT',  label: 'Active Products' },
+    { key: 'employees',     module: 'HR',       label: 'Active Employees' },
+    { key: 'sales',         module: 'SALES',    label: 'Sales Transactions' },
+    { key: 'open_sales',    module: 'SALES',    label: 'Open Orders (unpaid)' },
+    { key: 'revenue_month', module: 'SALES',    label: 'Revenue (MTD)', money: true }
   ];
+  const MONEY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
   function renderWelcome(access) {
     $('welcomeHeading').textContent = 'Welcome back' + (access.firstName ? ', ' + access.firstName : '') + '!';
@@ -36,7 +40,8 @@
     const { data, error } = await sb.rpc('dashboard_stats');
     cards.forEach((s) => {
       const value = error || !data ? null : data[s.key];
-      $('stat-' + s.key).textContent = value == null ? '–' : Number(value).toLocaleString('en-US');
+      $('stat-' + s.key).textContent = value == null ? '–'
+        : s.money ? MONEY.format(Number(value)) : Number(value).toLocaleString('en-US');
     });
     if (error) console.error('dashboard_stats() failed:', error);
   }
@@ -56,6 +61,16 @@
   }
 
   function renderTiles(access) {
+    const hasModuleAccess = Hope.MODULES.some((m) => access.canView(m.code));
+    const notice = $('moduleAccessNotice');
+    if (notice) {
+      notice.classList.toggle('hidden', hasModuleAccess);
+      if (!hasModuleAccess) {
+        notice.textContent =
+          'No modules are assigned to your account yet. Ask a Superadmin to open User Management, choose your account, select Rights, enable the modules and actions you need, and save. If this is the first setup, follow the initial Superadmin setup steps in README.md.';
+      }
+    }
+
     const html = Hope.MODULES.map((m) => {
       if (!access.canView(m.code)) return tile(m, 'locked');
       return tile(m, m.built ? 'open' : 'soon');
