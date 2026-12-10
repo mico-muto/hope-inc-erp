@@ -1,0 +1,9 @@
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+[class~="focus:outline-none"]:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
