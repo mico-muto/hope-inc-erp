@@ -103,3 +103,9 @@ main > header h1 {
 #pageContent button:not(:disabled):active {
   transform: scale(0.98);
 }
+
+#toastBox > div {
+  border-left: 4px solid currentColor;
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
