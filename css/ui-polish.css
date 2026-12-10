@@ -79,3 +79,8 @@ main > header h1 {
 #pageContent [role="tablist"] [role="tab"][aria-selected="true"] {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
 }
+
+#pageContent input[type="search"] {
+  border-radius: 0.75rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
