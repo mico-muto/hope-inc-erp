@@ -17,3 +17,8 @@ main > header h1 {
   max-width: 72ch;
   line-height: 1.65;
 }
+
+.bg-brand-cardBg {
+  border-color: #ebe6d9;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
