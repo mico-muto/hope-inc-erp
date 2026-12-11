@@ -24,6 +24,8 @@ Run these files in the Supabase **SQL editor**, in this order:
 
 Shortcut for steps 3–8: after steps 1 and 2 have been run once, paste `db/setup_modules_and_sample_data.sql` into the SQL editor and run it. It is those six files joined in order, and it is safe to re-run. If you edit one of the six files, rebuild it or run the edited file on its own.
 
+Official HOPE records: to load the full dataset from the course's `HopeDB_audit.sql.txt` (82 customers, 57 products, 32 employees, 124 sales, 165 payments, and so on), run `db/seed_hopedb_official.sql` in the SQL editor after the setup files. It contains only that file's data, adapted to these tables (`payterm` is loaded into `payterms`), and never drops or deletes anything. It is safe to re-run.
+
 Keep **Confirm email** turned on under **Authentication → Providers → Email**: a seeded or Admin-added e-mail gets its role as soon as someone signs up with it, so the address must be proven.
 
 Regular accounts start with no module permissions. A Superadmin or Admin must open **User Management**, select the account, choose **Rights**, enable each required module and its actions, and save. If every tile is locked on the dashboard, the signed-in account has no module permissions yet; sign in as the initial Superadmin to grant them.
