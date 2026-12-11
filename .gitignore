@@ -7,3 +7,6 @@ test-results/
 
 # Environment variables and secrets
 .env
+
+# Local Java installation used by VS Code (too large for GitHub)
+.vscode/oracleJdk-27/

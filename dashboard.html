@@ -29,14 +29,43 @@
         </div>
       </section>
 
+      <section id="userOverview" class="hidden rounded-2xl border border-brand-cardBorder bg-white p-4 sm:p-6 shadow-sm space-y-4" aria-labelledby="userOverviewTitle">
+        <div class="space-y-1">
+          <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Personal workspace</p>
+          <h3 id="userOverviewTitle" class="text-lg sm:text-xl font-bold text-slate-900">Your workspace</h3>
+          <p id="userOverviewText" class="text-sm leading-relaxed text-stone-600"></p>
+        </div>
+        <div id="userSummaryCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+      </section>
+
       <!-- Live counts for the modules this user may open -->
-      <section id="statCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"></section>
+      <section id="statCards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"></section>
+
+      <section id="activityPanel" class="rounded-2xl border border-brand-cardBorder bg-white p-4 sm:p-6 shadow-sm space-y-4" aria-labelledby="activityTitle">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div class="space-y-1">
+            <h3 id="activityTitle" class="text-lg font-bold text-slate-900">Recent activity</h3>
+            <p id="activityDescription" class="text-sm leading-relaxed text-stone-600"></p>
+          </div>
+          <a id="activityAuditLink" href="audit.html" class="hidden shrink-0 text-sm font-semibold text-blue-700 hover:text-blue-900">View full audit log</a>
+        </div>
+        <p id="activityStatus" class="text-sm text-stone-500" role="status" aria-live="polite">Loading recent activity…</p>
+        <ul id="activityRows" class="hidden divide-y divide-stone-100"></ul>
+      </section>
 
       <!-- Module tiles: open, coming soon, or locked by rights -->
       <section class="space-y-4 pt-2">
-        <h3 class="text-lg font-bold text-slate-900 tracking-tight">Quick Actions</h3>
-        <div id="moduleAccessNotice" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status"></div>
-        <div id="quickActions" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <h3 id="quickActionsHeading" class="text-lg font-bold text-slate-900 tracking-tight">Quick Actions</h3>
+        <div id="moduleAccessNotice" class="hidden rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5 text-amber-950" role="status" aria-live="polite">
+          <div class="flex items-start gap-3">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 font-bold text-amber-800" aria-hidden="true">!</span>
+            <div class="min-w-0 space-y-1">
+              <p id="moduleAccessTitle" class="font-semibold"></p>
+              <p id="moduleAccessText" class="text-sm leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+        <div id="quickActions" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4"></div>
       </section>
     </div>
 

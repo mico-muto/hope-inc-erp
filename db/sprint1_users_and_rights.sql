@@ -410,6 +410,34 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION admin_set_user_deleted(p_id BIGINT, p_deleted BOOLEAN) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_target app_user;
+BEGIN
+  IF NOT is_admin() THEN
+    RAISE EXCEPTION 'Only an Admin can manage users.' USING ERRCODE = '42501';
+  END IF;
+  IF p_deleted IS NULL THEN
+    RAISE EXCEPTION 'Delete status is required.';
+  END IF;
+
+  SELECT * INTO v_target FROM app_user WHERE id = p_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'User not found.' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_target.user_id = auth.uid() THEN
+    RAISE EXCEPTION 'You cannot delete or restore your own account.' USING ERRCODE = '42501';
+  END IF;
+  IF NOT is_superadmin() AND v_target.role <> 'user' THEN
+    RAISE EXCEPTION 'Admins can manage Users only.' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE app_user SET is_deleted = p_deleted
+   WHERE id = p_id AND is_deleted IS DISTINCT FROM p_deleted;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION superadmin_approve_user(p_id BIGINT) RETURNS VOID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
@@ -546,7 +574,8 @@ REVOKE ALL ON FUNCTION
   app_role(), is_admin(), is_superadmin(), app_right_codes(), has_right(TEXT), can_view(TEXT),
   my_access(), dashboard_stats(), assert_can_manage(BIGINT),
   admin_add_user(TEXT, TEXT, TEXT, TEXT), admin_update_user(BIGINT, TEXT, TEXT),
-  admin_set_blocked(BIGINT, BOOLEAN), superadmin_approve_user(BIGINT),
+  admin_set_blocked(BIGINT, BOOLEAN), admin_set_user_deleted(BIGINT, BOOLEAN),
+  superadmin_approve_user(BIGINT),
   superadmin_set_role(BIGINT, TEXT), admin_set_rights(BIGINT, TEXT[]),
   handle_new_auth_user(), trg_guard_last_superadmin()
 FROM PUBLIC, anon;
@@ -554,7 +583,8 @@ GRANT EXECUTE ON FUNCTION
   app_role(), is_admin(), is_superadmin(), app_right_codes(), has_right(TEXT), can_view(TEXT),
   my_access(), dashboard_stats(),
   admin_add_user(TEXT, TEXT, TEXT, TEXT), admin_update_user(BIGINT, TEXT, TEXT),
-  admin_set_blocked(BIGINT, BOOLEAN), superadmin_approve_user(BIGINT),
+  admin_set_blocked(BIGINT, BOOLEAN), admin_set_user_deleted(BIGINT, BOOLEAN),
+  superadmin_approve_user(BIGINT),
   superadmin_set_role(BIGINT, TEXT), admin_set_rights(BIGINT, TEXT[])
 TO authenticated;
 

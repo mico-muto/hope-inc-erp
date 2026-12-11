@@ -19,7 +19,7 @@
 --   report_employee_options()                  REPORT_EMP_JOB_HISTORY  (the Employee picker)
 --   report_employee_job_history(p_empno)       REPORT_EMP_JOB_HISTORY
 --   report_top_sales(p_from, p_to, p_top)      REPORT_TOP_SALES
---   dashboard_stats()                          dashboard module counts/totals
+--   dashboard_stats()                          dashboard counts + scoped activity
 --
 -- Rules shared by the three "Top" reports
 --   * Amounts come from v_saleline: every active line of every active sale,
@@ -36,6 +36,63 @@
 -- =====================================================================
 
 -- Complete the dashboard metrics after all transaction tables are available.
+-- Dashboard summaries never expose old/new record values. Users and Admins
+-- see only events attributed to their own JWT email; Superadmins see all.
+-- This helper is called inside dashboard_stats(), not exposed as an RPC.
+CREATE OR REPLACE FUNCTION dashboard_recent_activity() RETURNS JSON
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_role TEXT := app_role();
+  v_email TEXT := lower(NULLIF(auth.jwt() ->> 'email', ''));
+  v_activity JSON;
+BEGIN
+  IF v_role IS NULL THEN
+    RETURN '[]'::JSON;
+  END IF;
+
+  IF v_role = 'superadmin' THEN
+    SELECT coalesce(json_agg(json_build_object(
+             'id', recent.id,
+             'table_name', recent.table_name,
+             'row_key', recent.row_key,
+             'action', recent.action,
+             'changed_by', recent.changed_by,
+             'changed_at', recent.changed_at
+           ) ORDER BY recent.changed_at DESC, recent.id DESC), '[]'::JSON)
+      INTO v_activity
+      FROM (
+        SELECT a.id, a.table_name, a.row_key, a.action, a.changed_by, a.changed_at
+          FROM public.audit_log a
+         ORDER BY a.changed_at DESC, a.id DESC
+         LIMIT 5
+      ) recent;
+    RETURN v_activity;
+  END IF;
+
+  IF v_role NOT IN ('user', 'admin') OR v_email IS NULL THEN
+    RETURN '[]'::JSON;
+  END IF;
+
+  SELECT coalesce(json_agg(json_build_object(
+           'id', recent.id,
+           'table_name', recent.table_name,
+           'row_key', NULL,
+           'action', recent.action,
+           'changed_by', NULL,
+           'changed_at', recent.changed_at
+         ) ORDER BY recent.changed_at DESC, recent.id DESC), '[]'::JSON)
+    INTO v_activity
+    FROM (
+      SELECT a.id, a.table_name, a.action, a.changed_at
+        FROM public.audit_log a
+       WHERE lower(a.changed_by) = v_email
+       ORDER BY a.changed_at DESC, a.id DESC
+       LIMIT 5
+    ) recent;
+  RETURN v_activity;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION dashboard_stats() RETURNS JSON
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -58,7 +115,8 @@ BEGIN
     'revenue_month', CASE WHEN can_view('SALES') THEN (
       SELECT coalesce(sum(l.linetotal), 0) FROM v_saleline l
        WHERE l.salesdate >= v_month_start AND l.salesdate < v_next_month
-    ) END
+    ) END,
+    'recent_activity', dashboard_recent_activity()
   );
 END;
 $$;
@@ -301,6 +359,7 @@ $$;
 -- ---------------------------------------------------------------------
 REVOKE ALL ON FUNCTION
   report_check_top(DATE, DATE, INT),
+  dashboard_recent_activity(),
   report_top_customers(DATE, DATE, INT), report_product_master(), report_top_products(DATE, DATE, INT),
   report_active_employees(), report_all_employees(), report_employee_options(),
   report_employee_job_history(TEXT), report_top_sales(DATE, DATE, INT)

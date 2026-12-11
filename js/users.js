@@ -1,6 +1,6 @@
 // User Management (S1-DEV-05, 06, 07).
 //   Admin: sees Users and Admins (never Superadmins); manages Users only:
-//          Add User, Edit, Block/Unblock, Rights, send password link.
+//          Add User, Edit, Block/Unblock, Delete/Restore, Rights, send password link.
 //   Superadmin: manages everyone except their own role and block status;
 //          also approves pending sign-ups and designates Admins.
 // The database functions in db/sprint1_users_and_rights.sql check all of
@@ -13,7 +13,8 @@
     { id: 'all', label: 'All' },
     { id: 'pending', label: 'Pending' },
     { id: 'active', label: 'Active' },
-    { id: 'blocked', label: 'Blocked' }
+    { id: 'blocked', label: 'Blocked' },
+    { id: 'deleted', label: 'Deleted' }
   ];
 
   const state = {
@@ -28,7 +29,7 @@
 
   // ---------- helpers ----------
   const fullName = (r) => [r.first_name, r.last_name].join(' ').trim() || '(no name)';
-  const statusOf = (r) => (r.is_blocked ? 'blocked' : r.account_status === 'pending' ? 'pending' : 'active');
+  const statusOf = (r) => (r.is_deleted ? 'deleted' : r.is_blocked ? 'blocked' : r.account_status === 'pending' ? 'pending' : 'active');
   const isMe = (r) => r.id === state.me.id;
 
   // What the signed-in admin may do to this row (mirrors assert_can_manage()).
@@ -55,8 +56,7 @@
   async function loadUsers() {
     const { data, error } = await sb
       .from('app_user')
-      .select('id, email, first_name, last_name, role, account_status, is_blocked, stamp')
-      .eq('is_deleted', false)
+      .select('id, email, first_name, last_name, role, account_status, is_blocked, is_deleted, stamp')
       .order('last_name')
       .order('first_name');
     if (error) {
@@ -83,12 +83,14 @@
   function visibleRows() {
     const q = state.search.toLowerCase();
     return state.rows.filter((r) =>
-      (state.tab === 'all' || statusOf(r) === state.tab) &&
+      (state.tab === 'all' ? !r.is_deleted : statusOf(r) === state.tab) &&
       (!q || fullName(r).toLowerCase().includes(q) || String(r.email).toLowerCase().includes(q)));
   }
 
   function renderTabs() {
-    const count = (id) => (id === 'all' ? state.rows.length : state.rows.filter((r) => statusOf(r) === id).length);
+    const count = (id) => (id === 'all'
+      ? state.rows.filter((r) => !r.is_deleted).length
+      : state.rows.filter((r) => statusOf(r) === id).length);
     $('statusTabs').innerHTML = STATUS_TABS.map((t) => {
       const on = state.tab === t.id;
       return '<button type="button" role="tab" aria-selected="' + on + '" data-tab="' + t.id + '" class="px-3 py-1.5 rounded-md ' +
@@ -105,8 +107,10 @@
 
   function statusBadge(r) {
     const s = statusOf(r);
-    const cls = s === 'blocked' ? 'bg-red-100 text-red-700' : s === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700';
-    const label = s === 'blocked' ? 'Blocked' : s === 'pending' ? 'Pending' : 'Active';
+    const cls = s === 'deleted' ? 'bg-stone-200 text-stone-700'
+      : s === 'blocked' ? 'bg-red-100 text-red-700'
+        : s === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700';
+    const label = s === 'deleted' ? 'Deleted' : s === 'blocked' ? 'Blocked' : s === 'pending' ? 'Pending' : 'Active';
     return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold ' + cls + '">' + label + '</span>';
   }
 
@@ -126,6 +130,9 @@
       return '<span class="text-xs text-stone-400 mr-2">You</span>' + actionButton('edit', r.id, 'Edit');
     }
     if (!canManage(r)) return '<span class="text-stone-400" title="Admins manage Users only">—</span>';
+    if (r.is_deleted) {
+      return '<div class="flex flex-nowrap justify-end gap-1.5">' + actionButton('restore', r.id, 'Restore', 'green') + '</div>';
+    }
 
     const b = [];
     if (r.account_status === 'pending') {
@@ -136,6 +143,7 @@
     if (r.role === 'user') b.push(actionButton('rights', r.id, 'Rights', 'blue'));
     b.push(r.is_blocked ? actionButton('unblock', r.id, 'Unblock', 'green') : actionButton('block', r.id, 'Block', 'red'));
     if (r.account_status === 'approved' && !r.is_blocked) b.push(actionButton('link', r.id, 'Password link'));
+    b.push(actionButton('delete', r.id, 'Delete', 'red'));
     return '<div class="flex flex-nowrap justify-end gap-1.5">' + b.join('') + '</div>';
   }
 
@@ -147,7 +155,7 @@
         (state.search || state.tab !== 'all' ? 'No users match.' : 'No users yet.') + '</td></tr>';
     } else {
       $('userRows').innerHTML = rows.map((r) =>
-        '<tr class="' + (r.is_blocked ? 'bg-red-50/50' : 'hover:bg-amber-50/40') + '">' +
+        '<tr class="' + (r.is_deleted ? 'bg-red-50/40 text-stone-500' : r.is_blocked ? 'bg-red-50/50' : 'hover:bg-amber-50/40') + '">' +
         '<td class="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">' + esc(fullName(r)) + '</td>' +
         '<td class="px-4 py-3 text-stone-600 whitespace-nowrap">' + esc(r.email) +
         '<div class="2xl:hidden text-[11px] text-stone-400 mt-0.5">' + esc(r.stamp) + '</div></td>' +
@@ -156,7 +164,10 @@
         '<td class="hidden 2xl:table-cell px-4 py-3 text-xs text-stone-500 whitespace-nowrap">' + esc(r.stamp) + '</td>' +
         '<td class="px-4 py-3 text-right whitespace-nowrap">' + actionsFor(r) + '</td></tr>').join('');
     }
-    $('rowCount').textContent = 'Showing ' + rows.length + ' of ' + state.rows.length + ' accounts';
+    const total = state.tab === 'all'
+      ? state.rows.filter((r) => !r.is_deleted).length
+      : state.rows.filter((r) => statusOf(r) === state.tab).length;
+    $('rowCount').textContent = 'Showing ' + rows.length + ' of ' + total + ' accounts';
   }
 
   // ---------- add / edit ----------
@@ -327,6 +338,24 @@
       const { error } = await sb.rpc('admin_set_blocked', { p_id: row.id, p_blocked: block });
       if (error) return Hope.toast(Hope.friendlyError(error), 'error');
       Hope.toast(name + (block ? ' blocked.' : ' unblocked.'));
+    } else if (action === 'delete' || action === 'restore') {
+      const deleted = action === 'delete';
+      const ok = await Hope.confirmAction(deleted
+        ? {
+          title: 'Delete ' + name + '?',
+          message: 'This account will no longer be able to access the ERP and will move to the Deleted tab. Its account history and rights are kept, and you can restore it later.',
+          confirmLabel: 'Delete',
+          danger: true
+        }
+        : {
+          title: 'Restore ' + name + '?',
+          message: 'This account will return to the user list. Its previous blocked status and rights will be kept.',
+          confirmLabel: 'Restore'
+        });
+      if (!ok) return;
+      const { error } = await sb.rpc('admin_set_user_deleted', { p_id: row.id, p_deleted: deleted });
+      if (error) return Hope.toast(Hope.friendlyError(error), 'error');
+      Hope.toast(name + (deleted ? ' deleted.' : ' restored.'));
     } else if (action === 'link') {
       const ok = await Hope.confirmAction({ title: 'Send a password link?', message: 'An e-mail goes to ' + row.email + ' with a one-time link to set a new password.', confirmLabel: 'Send' });
       if (!ok) return;
